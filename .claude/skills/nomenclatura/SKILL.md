@@ -40,6 +40,8 @@ Python não importa do jeito normal um arquivo com hífen no nome.
 | **Infraestrutura** | Nome do contrato e da ferramenta | `infraestrutura/repositorio_reembolsos_postgres.py` |
 | **Entrada** | `rotas_` ou `comando_` e o assunto | `entrada/rotas_partida.py` |
 | **Teste** | `test_` e o nome do arquivo testado, na mesma divisão de pastas | `tests/reembolsos/dominio/test_prazo.py` |
+| **Teste do projeto todo** | `test_` e o que verifica, em uma pasta com o assunto | `tests/arquitetura/test_limites.py` |
+| **Composição** | Nome único, na raiz do pacote | `src/jeitinho/composicao.py` |
 
 O prefixo `test_` fica em inglês porque é assim que o pytest encontra os testes.
 
@@ -47,7 +49,7 @@ O nome revela a camada: um **conceito** é domínio, uma **ação** é aplicaç�
 
 ## Exceções
 
-Mantenha os nomes exigidos por ferramentas ou por convenção, como `README.md`, `PRD.md`, `SKILL.md`, `Dockerfile`, `pyproject.toml`, `conftest.py`, `__init__.py` e arquivos iniciados por ponto. Pastas exigidas por ferramentas também ficam como são: `docs`, `src`, `tests` e `.claude/skills`.
+Mantenha os nomes exigidos por ferramentas ou por convenção, como `README.md`, `PRD.md`, `SKILL.md`, `CLAUDE.md`, `Dockerfile`, `pyproject.toml`, `conftest.py`, `__init__.py` e arquivos iniciados por ponto. Pastas exigidas por ferramentas também ficam como são: `docs`, `src`, `tests`, `.claude/skills` e `.github/workflows`.
 
 ## Ao criar um arquivo
 
@@ -65,7 +67,7 @@ Use `git mv` e atualize as referências em código, testes e documentos no mesmo
 Lista nomes com maiúscula, acento ou espaço, fora as exceções:
 
 ```bash
-git -c core.quotepath=false ls-files --cached --others --exclude-standard | LC_ALL=C grep -E '[^a-z0-9_./-]' | grep -vE '(^|/)(README|PRD|SKILL)\.md$|(^|/)Dockerfile$'
+git -c core.quotepath=false ls-files --cached --others --exclude-standard | LC_ALL=C grep -E '[^a-z0-9_./-]' | grep -vE '(^|/)(README|PRD|SKILL|CLAUDE)\.md$|(^|/)Dockerfile$'
 ```
 
 Sem resultado, está certo. O comando não avalia clareza, vocabulário nem separador: isso exige leitura.
