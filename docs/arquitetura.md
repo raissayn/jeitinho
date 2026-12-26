@@ -281,7 +281,9 @@ A estrutura de pastas repete a dos módulos e, dentro de cada um, a das camadas.
 ```text
 jeitinho/
 ├── README.md
-├── .claude/skills/workflow/     ciclo de desenvolvimento
+├── .claude/skills/
+│   ├── nomenclatura/          nomes de arquivos e pastas
+│   └── workflow/              ciclo de desenvolvimento
 ├── docs/
 │   ├── como-funciona.md
 │   ├── PRD.md

@@ -66,6 +66,8 @@ Se houver mudanças não salvas em commit, pergunte o que fazer com elas. Não a
 
 ## 4. Testar e construir
 
+Ao criar, mover ou renomear arquivos, siga a skill `nomenclatura`.
+
 **Domínio e aplicação: o teste vem primeiro.**
 
 1. Escreva o teste de uma situação, com o código dela no nome ou na descrição.
@@ -131,12 +133,13 @@ Releia a mudança inteira com `git diff origin/main...HEAD` e confira:
 - [ ] Nenhuma regra de negócio está fora do domínio.
 - [ ] O que vem da IA é tratado como não confiável (AR-05, AR-10).
 - [ ] Em caso de falha, o dinheiro não sai.
+- [ ] Os nomes de arquivos e pastas seguem a skill `nomenclatura`.
 - [ ] Não há senha, dado pessoal, código morto ou mudança fora do plano.
 - [ ] Os documentos continuam verdadeiros, inclusive as etapas do README.
 
 ### Quando uma verificação não se aplica ou não existe
 
-- **Mudança só de documentação:** 5.1 e 5.2 não se aplicam. Confira se os códigos citados existem, se os links funcionam e se os documentos não se contradizem.
+- **Mudança só de documentação:** 5.1 e 5.2 não se aplicam. Confira se os nomes seguem a skill `nomenclatura`, se os códigos citados existem, se os links funcionam e se os documentos não se contradizem.
 - **Mudança com código, mas ferramenta ainda não configurada:** configurá-la vem antes, em uma tarefa `chore`. Não pule a verificação.
 - **Experimento:** 5.1 e 5.2 não se aplicam. Registre a pergunta, como foi testado e a resposta.
 

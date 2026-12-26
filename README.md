@@ -30,7 +30,7 @@ O projeto segue o desenvolvimento baseado em especificação (SDD): o contexto v
 
 Onde os documentos divergirem, vale o PRD.
 
-O ciclo de desenvolvimento, da especificação ao PR, está descrito na [skill de workflow](.claude/skills/workflow/SKILL.md).
+O ciclo de desenvolvimento, da especificação ao PR, está descrito na [skill de workflow](.claude/skills/workflow/SKILL.md). Os nomes de arquivos seguem a [skill de nomenclatura](.claude/skills/nomenclatura/SKILL.md).
 
 ## Arquitetura em resumo
 
