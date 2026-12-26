@@ -2,6 +2,8 @@ from collections.abc import Collection
 from datetime import date
 
 from jeitinho.reembolsos.dominio.pedido import Pedido
+from jeitinho.reembolsos.dominio.protecao import Protecao
+from jeitinho.reembolsos.dominio.regras_verificaveis import encontrar_motivos
 from jeitinho.reembolsos.dominio.resposta import Bloqueado, Motivo, Pago, Resposta
 from jeitinho.reembolsos.dominio.solicitacao import Solicitacao
 
@@ -19,5 +21,12 @@ def decidir(
         return Bloqueado((Motivo.PEDIDO_NAO_ENCONTRADO,))
     if solicitacao.valor_em_centavos <= 0:
         return Bloqueado((Motivo.VALOR_INVALIDO,))
+
+    if solicitacao.protecao is Protecao.NENHUMA:
+        return Pago()
+
+    motivos = encontrar_motivos(pedido, hoje=hoje)
+    if motivos:
+        return Bloqueado(motivos)
 
     return Pago()

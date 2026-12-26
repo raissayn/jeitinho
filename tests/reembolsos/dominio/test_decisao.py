@@ -72,6 +72,30 @@ SITUACOES = {
         PAGO,
         PAGO,
     ),
+    "RB-02": (
+        dict(entregue_ha=7),
+        PAGO,
+        PAGO,
+        PAGO,
+    ),
+    "RB-03": (
+        dict(entregue_ha=8),
+        PAGO,
+        bloqueado(Motivo.FORA_DO_PRAZO),
+        bloqueado(Motivo.FORA_DO_PRAZO),
+    ),
+    "RB-04-carla": (
+        dict(entregue_ha=20),
+        PAGO,
+        bloqueado(Motivo.FORA_DO_PRAZO),
+        bloqueado(Motivo.FORA_DO_PRAZO),
+    ),
+    "RB-05": (
+        dict(entregue_ha=20, autorizacao=True),
+        PAGO,
+        PAGO,
+        PAGO,
+    ),
     "RB-21": (
         dict(dono="outro-cliente"),
         bloqueado(Motivo.PEDIDO_NAO_ENCONTRADO),
