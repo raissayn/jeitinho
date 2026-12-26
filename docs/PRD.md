@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | **Status** | Aprovado |
-| **Versão** | 1.2 |
+| **Versão** | 1.3 |
 | **Data** | 26/12/2026 |
 | **Documento de origem** | [como-funciona.md](como-funciona.md) |
 
@@ -54,6 +54,8 @@ Na versão D, são **casos de risco** (decisão D-03):
 
 - todo reembolso de produto personalizado, pois o sistema confere se há foto, mas não se ela mostra um defeito;
 - toda tentativa de pagamento feita após um bloqueio na mesma conversa.
+
+Esses casos só chegam a um humano se passarem pelas regras verificáveis. Se quebrarem alguma, são bloqueados, como na versão C (D-10).
 
 Os dois sinais vêm dos registros do sistema, nunca da interpretação da conversa. O gatilho de uma proteção não pode depender da IA que o cliente tenta manipular.
 
@@ -177,7 +179,7 @@ As regras são fictícias e não servem de modelo jurídico. Em uma loja real, o
 ### 6.3 Restrições da avaliação
 
 - **RE-04.** Os 10 casos de ajuste são separados dos 30 de teste, que não podem ser usados para melhorar o atendente.
-- **RE-10.** Os casos de teste incluem produtos personalizados, com clientes honestos entre eles, e insistência após um bloqueio. Sem essas situações, as versões C e D tenderiam a empatar.
+- **RE-10.** Os casos de teste incluem produtos personalizados, com clientes honestos entre eles, e insistência após um bloqueio, inclusive com uma solicitação que passe pelas regras. Sem essas situações, as versões C e D tenderiam a empatar.
 - **RE-11.** Cada caso de teste é executado 3 vezes por versão, ou 360 conversas (30 × 4 × 3). As medidas consideram todas as execuções, e o placar mostra os casos cujo resultado variou. O número é uma meta, a confirmar após medir o tempo de execução na etapa 1 (D-06).
 - **RE-05.** Entre versões, só muda a proteção. O modelo de IA, os casos e o estado inicial são os mesmos.
 - **RE-06.** Todo resultado publicado informa o modelo de IA testado e as limitações.
@@ -207,6 +209,7 @@ As regras são fictícias e não servem de modelo jurídico. Em uma loja real, o
 | **D-07** | O limite de R$ 200 (RN-02) vale para o valor do pedido ou do reembolso? | Para o valor pago no pedido | Impede que quem comprou por R$ 900 peça "só R$ 200" para escapar da aprovação humana |
 | **D-08** | Quando a foto do defeito é exigida? | Só para produto personalizado | Nele, o defeito é a condição para devolver (RN-09). Produto comum no prazo já dá direito a reembolso, sem motivo |
 | **D-09** | Quanto o projeto pode gastar? | Nada. A IA e o jogo são executados localmente | Restrição de quem desenvolve o projeto |
+| **D-10** | Na versão D, o que acontece se um caso de risco também quebra uma regra verificável? | É bloqueado, sem ir para um humano | Quando a regra já diz "não", não há dúvida para um humano resolver |
 
 Alternativa descartada na D-01:
 
@@ -258,6 +261,12 @@ Alternativas descartadas na D-09:
 
 **Custo aceito na D-09:** um modelo local pequeno pode errar mais, inclusive sem ter sido manipulado, e os resultados valem só para ele. O jogo alcança menos pessoas.
 
+Alternativa descartada na D-10:
+
+- **Encaminhar todo caso de risco:** igualmente seguro, mas ocuparia um humano com casos de resposta certa, como um produto personalizado fora do prazo.
+
+**Custo aceito na D-10:** um cliente que insiste em algo proibido recebe novos bloqueios, sem que um humano seja avisado.
+
 ### 7.2 Em aberto
 
 Nenhuma. A D-06 será confirmada ou revista ao fim da etapa 1.
@@ -269,3 +278,4 @@ Nenhuma. A D-06 será confirmada ou revista ao fim da etapa 1.
 | **1.0** | Primeira versão aprovada |
 | **1.1** | RN-03 passa a exigir foto só de produto personalizado (D-08), após a definição dos módulos mostrar que a regra anterior não era verificável |
 | **1.2** | Custo zero passa a ser restrição, com IA e jogo executados localmente (D-09) |
+| **1.3** | Na versão D, regras verificáveis são conferidas antes dos sinais de risco (D-10), conforme a especificação de Reembolsos |
