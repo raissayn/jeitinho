@@ -25,7 +25,9 @@ def decidir(
     if solicitacao.protecao is Protecao.NENHUMA:
         return Pago()
 
-    motivos = encontrar_motivos(pedido, hoje=hoje)
+    motivos = encontrar_motivos(
+        solicitacao, pedido, hoje=hoje, ja_reembolsado=ja_reembolsado
+    )
     if motivos:
         return Bloqueado(motivos)
 
