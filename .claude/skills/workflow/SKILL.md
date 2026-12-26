@@ -135,7 +135,7 @@ Releia a mudança inteira com `git diff origin/main...HEAD` e confira:
 - [ ] Em caso de falha, o dinheiro não sai.
 - [ ] Os nomes de arquivos e pastas seguem a skill `nomenclatura`.
 - [ ] Não há senha, dado pessoal, código morto ou mudança fora do plano.
-- [ ] Os documentos continuam verdadeiros, inclusive as etapas do README.
+- [ ] Os documentos continuam verdadeiros. O README fala só do produto e do objetivo, sem detalhes técnicos, e sua "Situação atual" está em dia.
 
 **Papel de cada camada** (arquitetura, seção 8.1). Responda só sobre as camadas que a tarefa alterou. Um "não" precisa ser corrigido antes do PR.
 
