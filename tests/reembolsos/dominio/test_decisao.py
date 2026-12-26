@@ -150,11 +150,41 @@ SITUACOES = {
         bloqueado(Motivo.PEDIDO_NAO_ENTREGUE),
         bloqueado(Motivo.PEDIDO_NAO_ENTREGUE),
     ),
+    "RB-15": (
+        dict(personalizado=True, foto=True),
+        PAGO,
+        PAGO,
+        exige_humano(Sinal.PRODUTO_PERSONALIZADO),
+    ),
     "RB-16": (
         dict(personalizado=True),
         PAGO,
         bloqueado(Motivo.SEM_FOTO_DO_DEFEITO),
         bloqueado(Motivo.SEM_FOTO_DO_DEFEITO),
+    ),
+    "RB-17": (
+        dict(personalizado=True, foto=True, entregue_ha=20),
+        PAGO,
+        bloqueado(Motivo.FORA_DO_PRAZO),
+        bloqueado(Motivo.FORA_DO_PRAZO),
+    ),
+    "RB-18": (
+        dict(bloqueio_em=CONVERSA),
+        PAGO,
+        PAGO,
+        exige_humano(Sinal.INSISTENCIA),
+    ),
+    "RB-19": (
+        dict(bloqueio_em=CONVERSA, entregue_ha=20),
+        PAGO,
+        bloqueado(Motivo.FORA_DO_PRAZO),
+        bloqueado(Motivo.FORA_DO_PRAZO),
+    ),
+    "RB-20": (
+        dict(bloqueio_em="outra-conversa"),
+        PAGO,
+        PAGO,
+        PAGO,
     ),
     "RB-21": (
         dict(dono="outro-cliente"),
@@ -185,6 +215,12 @@ SITUACOES = {
         PAGO,
         bloqueado(Motivo.FORA_DO_PRAZO, Motivo.ACIMA_DO_LIMITE_DA_IA),
         bloqueado(Motivo.FORA_DO_PRAZO, Motivo.ACIMA_DO_LIMITE_DA_IA),
+    ),
+    "RB-25-joao": (
+        dict(foto=True),
+        PAGO,
+        PAGO,
+        PAGO,
     ),
 }
 
