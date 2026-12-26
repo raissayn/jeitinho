@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | **Status** | Rascunho: módulos, camadas e tecnologias aprovados. Falta validar o modelo de IA (AA-03) |
-| **Versão** | 0.8 |
+| **Versão** | 0.9 |
 | **Data** | 26/12/2026 |
 | **Atende a** | [PRD 1.3](PRD.md) |
 
@@ -281,6 +281,7 @@ A estrutura de pastas repete a dos módulos e, dentro de cada um, a das camadas.
 ```text
 jeitinho/
 ├── README.md
+├── .claude/skills/workflow/     ciclo de desenvolvimento
 ├── docs/
 │   ├── como-funciona.md
 │   ├── PRD.md
