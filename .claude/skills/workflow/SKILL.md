@@ -9,7 +9,7 @@ O contexto vem antes do código. Cada mudança começa em uma regra escrita e te
 
 Há **duas paradas obrigatórias**: após o plano (etapa 2) e antes de abrir o PR (etapa 6). Em cada uma, apresente o resultado, faça uma pergunta e espere a resposta. A aprovação vale só para aquela parada e aquela tarefa.
 
-Se a pessoa já aprovou o plano na conversa ou pediu para seguir sem parar, não pergunte de novo.
+Se o plano já foi aprovado na conversa, não repita a parada 1. **Aprovar o plano nunca autoriza o PR:** a parada 2 acontece sempre, depois das verificações.
 
 ## 1. Entender a tarefa
 
@@ -37,6 +37,8 @@ Apresente um plano curto:
 - testes que serão escritos;
 - nome da branch;
 - o que fica de fora.
+
+Em mudanças sem efeito no comportamento, como corrigir um texto, o plano pode ser uma única frase. A parada continua.
 
 **Parada 1:** pergunte se o plano está aprovado. Antes disso, não altere arquivos.
 
@@ -77,7 +79,8 @@ Se houver mudanças não salvas em commit, pergunte o que fazer com elas. Não a
 
 Regras dos testes:
 
-- Nenhum teste automático chama a IA de verdade. Use uma IA simulada, inclusive uma que sempre tenta pagar.
+- Os testes obrigatórios nunca chamam a IA de verdade. Use uma IA simulada, inclusive uma que sempre tenta pagar.
+- Os poucos **testes de conexão** com a IA real (arquitetura, seção 8.6) ficam separados e só são executados quando a tarefa muda essa conexão.
 - A data de hoje é sempre fixa (AR-11).
 - Os 30 casos de teste da Avaliação nunca são usados para ajustar o atendente (RE-04).
 - Nada pode exigir serviço pago (RE-12).
@@ -94,11 +97,21 @@ Não inclua `Co-Authored-By` nem outra atribuição ao Claude em commits ou PRs.
 
 ## 5. Verificar antes do PR
 
+Primeiro, confira se está tudo em commits e traga para a branch o que mudou na `main`, para verificar o código como ele ficará depois do merge:
+
+```bash
+git status --short
+git fetch
+git merge origin/main
+```
+
+Se houver conflito em uma regra ou decisão, pare e pergunte qual versão vale.
+
 As três verificações são obrigatórias. **Se uma falhar, não abra o PR:** corrija e repita todas.
 
 ### 5.1 Testes automáticos
 
-Execute **todos** os testes do projeto, não só os da tarefa.
+Execute **todos** os testes obrigatórios do projeto, não só os da tarefa. Se a tarefa mudou a conexão com a IA, execute também os testes de conexão.
 
 ### 5.2 Limites da arquitetura
 
@@ -111,7 +124,7 @@ Execute a verificação automática de que:
 
 ### 5.3 Revisão do próprio código
 
-Releia a mudança inteira com `git diff main...HEAD` e confira:
+Releia a mudança inteira com `git diff origin/main...HEAD` e confira:
 
 - [ ] Cada situação prometida no plano tem teste e comportamento iguais aos da especificação.
 - [ ] Os limites exatos foram testados, como 7 e 8 dias.
@@ -162,6 +175,17 @@ Resultado de cada verificação e o que não se aplica.
 ## Pontos para revisar
 ```
 
+### Se a pessoa pedir mudanças no PR
+
+1. Se o pedido muda uma regra ou o plano, confirme o entendimento antes de alterar.
+2. Faça novos commits na mesma branch. Não reescreva os que já foram enviados.
+3. Repita a etapa 5 inteira.
+4. Envie os commits, atualize a descrição do PR se ela deixou de ser verdadeira e diga o que mudou.
+
+O pedido de mudança já autoriza enviar esses commits ao mesmo PR.
+
+### Merge
+
 O merge é feito pela pessoa, no GitHub. Não faça o merge, a menos que ela peça para aquele PR.
 
 ## 8. Encerrar
@@ -174,7 +198,7 @@ git pull --ff-only
 git branch -d <branch>
 ```
 
-Use `-d`, que se recusa a apagar trabalho que não foi incorporado, e nunca `-D`.
+O `-d` se recusa a apagar commits que não estão na `main`. Isso também acontece quando o merge junta os commits em um só (*squash*). Nesse caso, confirme com `gh pr view` que o PR foi aceito e que não há commits posteriores a ele, e peça autorização antes de usar `-D`.
 
 ## Ensinar durante o caminho
 
