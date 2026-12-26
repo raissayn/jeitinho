@@ -6,6 +6,8 @@ O Jeitinho é um atendente de IA de uma loja fictícia. Ele conversa com os clie
 
 O projeto coloca esse atendente à prova e mostra **o que realmente impede uma IA de ser enganada**.
 
+![Diagrama do Jeitinho. 1: golpistas, clientes honestos e casos para um humano pedem reembolso. 2: o atendente de IA consulta o pedido e o manual e decide. 3: ele reembolsa, nega ou chama um humano. O mesmo atendente é testado com quatro níveis de proteção: instrução simples, instrução detalhada, bloqueio e aprovação humana. 4: o placar confere se o dinheiro saiu quando não podia.](docs/imagens/visao-do-jeitinho.svg)
+
 ## O problema
 
 Uma IA que só conversa, quando erra, dá uma informação ruim. Uma IA que também **age** pode pagar a pessoa errada. E quem quer enganá-la não precisa saber programar: basta ser bom de papo.
