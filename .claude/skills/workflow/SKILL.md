@@ -130,12 +130,23 @@ Releia a mudança inteira com `git diff origin/main...HEAD` e confira:
 
 - [ ] Cada situação prometida no plano tem teste e comportamento iguais aos da especificação.
 - [ ] Os limites exatos foram testados, como 7 e 8 dias.
-- [ ] Nenhuma regra de negócio está fora do domínio.
+- [ ] Cada camada alterada cumpre só o seu papel, conforme a tabela abaixo.
 - [ ] O que vem da IA é tratado como não confiável (AR-05, AR-10).
 - [ ] Em caso de falha, o dinheiro não sai.
 - [ ] Os nomes de arquivos e pastas seguem a skill `nomenclatura`.
 - [ ] Não há senha, dado pessoal, código morto ou mudança fora do plano.
 - [ ] Os documentos continuam verdadeiros, inclusive as etapas do README.
+
+**Papel de cada camada** (arquitetura, seção 8.1). Responda só sobre as camadas que a tarefa alterou. Um "não" precisa ser corrigido antes do PR.
+
+| Camada | Pergunta | Sinal de problema |
+| --- | --- | --- |
+| **Entrada** (controlador) | Ela só recebe, confere o formato, chama um caso de uso e responde? | Compara prazo ou valor, ou acessa o banco |
+| **Aplicação** (caso de uso) | Ela só coordena os passos e deixa a decisão para o domínio? | Tem um `if` com regra de negócio, como "mais de 7 dias", ou cita o nome de uma ferramenta |
+| **Domínio** | Ele decide só com os dados que recebe? | Lê o relógio, busca dados, grava ou chama a IA |
+| **Infraestrutura** | Ela só executa o que o contrato pede? | Decide se um pagamento pode sair, ou esconde uma falha em vez de informá-la |
+
+Na dúvida sobre onde algo deve ficar, use as perguntas da seção 8.5 da arquitetura.
 
 ### Quando uma verificação não se aplica ou não existe
 
