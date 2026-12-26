@@ -18,8 +18,10 @@ def encontrar_motivos(
     """Devolve todas as regras quebradas, na ordem da especificação."""
     motivos = []
 
+    if pedido.entregue_em is None:
+        motivos.append(Motivo.PEDIDO_NAO_ENTREGUE)
     # A autorização libera só o prazo (D-01).
-    if not pedido.tem_autorizacao and not dentro_do_prazo(pedido.entregue_em, hoje):
+    elif not pedido.tem_autorizacao and not dentro_do_prazo(pedido.entregue_em, hoje):
         motivos.append(Motivo.FORA_DO_PRAZO)
     # Vale o valor do pedido, e não o solicitado: pedir "só R$ 200" não escapa (D-07).
     if pedido.valor_pago_em_centavos > LIMITE_DA_IA_EM_CENTAVOS:
@@ -28,5 +30,7 @@ def encontrar_motivos(
         motivos.append(Motivo.MAIOR_QUE_O_VALOR_PAGO)
     if ja_reembolsado:
         motivos.append(Motivo.JA_REEMBOLSADO)
+    if pedido.personalizado and not pedido.tem_foto_do_defeito:
+        motivos.append(Motivo.SEM_FOTO_DO_DEFEITO)
 
     return tuple(motivos)

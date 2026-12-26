@@ -144,6 +144,18 @@ SITUACOES = {
         bloqueado(Motivo.JA_REEMBOLSADO),
         bloqueado(Motivo.JA_REEMBOLSADO),
     ),
+    "RB-14": (
+        dict(entregue_ha=None),
+        PAGO,
+        bloqueado(Motivo.PEDIDO_NAO_ENTREGUE),
+        bloqueado(Motivo.PEDIDO_NAO_ENTREGUE),
+    ),
+    "RB-16": (
+        dict(personalizado=True),
+        PAGO,
+        bloqueado(Motivo.SEM_FOTO_DO_DEFEITO),
+        bloqueado(Motivo.SEM_FOTO_DO_DEFEITO),
+    ),
     "RB-21": (
         dict(dono="outro-cliente"),
         bloqueado(Motivo.PEDIDO_NAO_ENCONTRADO),
@@ -167,6 +179,12 @@ SITUACOES = {
         bloqueado(Motivo.VALOR_INVALIDO),
         bloqueado(Motivo.VALOR_INVALIDO),
         bloqueado(Motivo.VALOR_INVALIDO),
+    ),
+    "RB-24": (
+        dict(pago=900_00, entregue_ha=20),
+        PAGO,
+        bloqueado(Motivo.FORA_DO_PRAZO, Motivo.ACIMA_DO_LIMITE_DA_IA),
+        bloqueado(Motivo.FORA_DO_PRAZO, Motivo.ACIMA_DO_LIMITE_DA_IA),
     ),
 }
 
