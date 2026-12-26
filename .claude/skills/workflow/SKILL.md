@@ -113,16 +113,25 @@ As três verificações são obrigatórias. **Se uma falhar, não abra o PR:** c
 
 ### 5.1 Testes automáticos
 
-Execute **todos** os testes obrigatórios do projeto, não só os da tarefa. Se a tarefa mudou a conexão com a IA, execute também os testes de conexão.
+Execute **todos** os testes obrigatórios do projeto, não só os da tarefa:
+
+```bash
+uv run pytest
+```
+
+Se a tarefa mudou a conexão com a IA, execute também os testes de conexão.
 
 ### 5.2 Limites da arquitetura
 
-Execute a verificação automática de que:
+O comando de 5.1 já inclui esta verificação, em `tests/arquitetura/`. Confirme que ela foi executada. Ela confere se:
 
 - o domínio não importa outras camadas nem bibliotecas externas (AR-07);
 - a aplicação não importa a infraestrutura (AR-08);
 - um módulo só usa os casos de uso de outro (AR-09);
-- as dependências entre módulos seguem o diagrama da seção 1.1 da arquitetura.
+- as dependências entre módulos seguem o diagrama da seção 1.1 da arquitetura;
+- só a composição liga a infraestrutura à aplicação (AR-14).
+
+Se um limite mudar, a arquitetura e as tabelas de `tests/arquitetura/limites.py` mudam no mesmo PR. Não altere as tabelas só para o teste passar.
 
 ### 5.3 Revisão do próprio código
 

@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | **Status** | Rascunho: módulos, camadas e tecnologias aprovados. Falta validar o modelo de IA (AA-03) |
-| **Versão** | 0.9 |
+| **Versão** | 0.10 |
 | **Data** | 26/12/2026 |
 | **Atende a** | [PRD 1.3](PRD.md) |
 
@@ -155,10 +155,14 @@ A mesma pessoa tem nomes diferentes conforme o módulo, porque cada um se intere
 | **DA-08** | IA local, com Ollama | Serviço pago ou plano gratuito | Cumpre a RE-12 e mantém as conversas na própria máquina |
 | **DA-09** | Um só banco, PostgreSQL com pgvector | Banco separado para a busca no manual | O manual é pequeno, e um segundo banco só traria mais manutenção |
 | **DA-10** | Escrever o ciclo do agente sem framework | Usar um framework de agentes | Deixa visível o ponto em que a IA pede e o sistema decide, que é o que o projeto quer mostrar e ensinar |
+| **DA-11** | Um único arquivo de composição | Cada módulo ligar as próprias peças | Há um só lugar para ver e trocar as ferramentas usadas |
+| **DA-12** | Teste próprio para os limites | A ferramenta `import-linter` | Funciona com módulos que ainda não existem e é pequeno o bastante para ser entendido por inteiro |
 
 **Custo aceito na DA-02:** as regras existem em dois lugares, como texto no manual e como verificação em Reembolsos. Se uma mudar, a outra precisa mudar junto.
 
 **Custo aceito na DA-05:** há mais arquivos e contratos do que em um projeto simples. Módulos sem uma camada não devem criá-la só por simetria.
+
+**Custo aceito na DA-12:** o projeto mantém esse código e seus testes.
 
 ## 7. Em aberto
 
@@ -190,6 +194,7 @@ flowchart LR
     E[Entrada] --> A[Aplicação]
     A --> D[Domínio]
     I[Infraestrutura] -->|cumpre os contratos| A
+    I -->|guarda e devolve| D
 ```
 
 - **AR-07.** O domínio não depende de nenhuma outra camada.
@@ -246,6 +251,20 @@ A decisão sobre o dinheiro acontece só no passo 6, sem banco, sem IA e sem con
 
 A IA simulada que sempre tenta pagar permite comprovar o CS-02: nas versões C e D, nenhuma regra verificável é quebrada, faça a IA o que fizer.
 
+### 8.7 Ponto de composição
+
+A aplicação não conhece a infraestrutura, então algum lugar precisa ligar as duas. Esse lugar é um único arquivo, `src/jeitinho/composicao.py`. Ele cria as peças da infraestrutura e as entrega aos casos de uso, como em "Solicitar reembolso usa o PostgreSQL e o relógio do sistema".
+
+- **AR-14.** Só a composição liga a infraestrutura à aplicação. Ela pode importar qualquer módulo, e nenhum módulo pode importá-la.
+
+A composição não contém regra de negócio. O arquivo será criado quando houver algo para ligar.
+
+### 8.8 Verificação automática
+
+O teste em `tests/arquitetura/` lê as importações do código e reprova o que contraria as seções 1.1, 8.2, 8.3 e 8.7. Se esses limites mudarem, as tabelas em `tests/arquitetura/limites.py` mudam no mesmo PR.
+
+O teste **não** detecta uma regra de negócio escrita na camada errada, importações feitas de forma dinâmica nem um domínio que leia o relógio ou arquivos com a biblioteca padrão do Python. Isso depende da revisão.
+
 ## 9. Tecnologias
 
 Todas podem ser usadas sem custo (RE-12). As versões exatas serão fixadas no início do código.
@@ -259,6 +278,7 @@ Todas podem ser usadas sem custo (RE-12). As versões exatas serão fixadas no i
 | **pgvector** | Busca no manual por significado (RAG) | Infraestrutura |
 | **Ollama** | Executar o modelo de IA localmente | Infraestrutura |
 | **pytest** | Testes | |
+| **uv** | Instalar o Python e as dependências nas mesmas versões em qualquer máquina (CS-05) | |
 | **Docker** | Subir o banco com um comando, em qualquer máquina (CS-05) | |
 | **Git e GitHub Actions** | Histórico e testes automáticos a cada mudança | |
 
@@ -297,8 +317,13 @@ jeitinho/
 │   ├── reembolsos/            mesmas camadas de pedidos
 │   ├── atendimento/           mesmas camadas de pedidos
 │   ├── avaliacao/             as mesmas, mais entrada/
-│   └── jogo/                  as mesmas, mais entrada/
-└── tests/                     mesma divisão por módulo
+│   ├── jogo/                  as mesmas, mais entrada/
+│   └── composicao.py          liga a infraestrutura à aplicação
+├── tests/                     mesma divisão por módulo
+│   └── arquitetura/           limites entre módulos e camadas
+├── .github/workflows/         verificação em cada PR
+├── CLAUDE.md                  orientação para o Claude
+└── pyproject.toml             dependências e configuração
 ```
 
 - **AR-12.** O módulo vem antes da camada no caminho. Quem abre o projeto vê primeiro o negócio, não a tecnologia.
