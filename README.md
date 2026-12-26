@@ -26,7 +26,7 @@ O projeto segue o desenvolvimento baseado em especificação (SDD): o contexto v
 | 1 | [Como funciona](docs/como-funciona.md) | Qual é a ideia original? |
 | 2 | [PRD](docs/PRD.md) | O que construir e por quê? |
 | 3 | [Arquitetura](docs/arquitetura.md) | Como o sistema se divide? |
-| 4 | Especificações, em `docs/especificacoes/` (a escrever) | Como cada módulo se comporta? |
+| 4 | Especificações: [Reembolsos](docs/especificacoes/reembolsos.md) | Como cada módulo se comporta? |
 
 Onde os documentos divergirem, vale o PRD.
 
@@ -40,7 +40,7 @@ Onde os documentos divergirem, vale o PRD.
 
 - [x] PRD
 - [x] Módulos, camadas e tecnologias
-- [ ] Especificação de Reembolsos
+- [x] Especificação de Reembolsos
 - [ ] Experimento com o modelo de IA local
 - [ ] Etapa 1: loja, manual, atendente na versão A e placar
 - [ ] Etapa 2: versões B, C e D e os 40 casos

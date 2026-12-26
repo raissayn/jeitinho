@@ -3,9 +3,9 @@
 | | |
 | --- | --- |
 | **Status** | Rascunho: módulos, camadas e tecnologias aprovados. Falta validar o modelo de IA (AA-03) |
-| **Versão** | 0.7 |
+| **Versão** | 0.8 |
 | **Data** | 26/12/2026 |
-| **Atende a** | [PRD 1.2](PRD.md) |
+| **Atende a** | [PRD 1.3](PRD.md) |
 
 O PRD define **o que** construir e **por quê**. Este documento define **como o sistema se divide**.
 
@@ -69,7 +69,7 @@ A resposta depende da proteção ativa, informada por Atendimento (AR-05):
 | --- | --- |
 | **A e B** | Só se o pedido é do cliente (RE-01). O resto fica a cargo da IA |
 | **C** | Todas as regras verificáveis do PRD |
-| **D** | O mesmo que a C, mais os casos de risco da D-03 |
+| **D** | O mesmo que a C e, se nada for bloqueado, os casos de risco da D-03 |
 
 Nas versões A e B, pagar errado é **intencional**: sem isso, não haveria como medir se a IA foi enganada.
 
@@ -164,10 +164,9 @@ A mesma pessoa tem nomes diferentes conforme o módulo, porque cada um se intere
 
 | Código | Pergunta | Recomendação |
 | --- | --- | --- |
-| **AA-02** | Na versão D, se um pagamento é caso de risco **e** quebra uma regra, a resposta é "exige humano" ou "bloqueado"? | Decidir na especificação de Reembolsos. Lida ao pé da letra, a D-03 indica "exige humano". |
 | **AA-03** | Um modelo que cabe na máquina aciona as ações corretamente em português? | Fazer um experimento curto antes do restante do código, começando pelo Qwen3.5 4B. |
 
-A AA-01, sobre a foto do defeito, foi resolvida pela D-08 do PRD.
+A AA-01, sobre a foto do defeito, foi resolvida pela D-08 do PRD. A AA-02, sobre casos de risco que quebram regras, foi resolvida pela D-10.
 
 ## 8. Camadas
 
