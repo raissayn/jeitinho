@@ -1,0 +1,368 @@
+"""Experimento AA-03: um modelo local aciona as ações do atendente corretamente?
+
+Código descartável: não faz parte do produto e não segue as camadas de src/.
+Os clientes daqui não mentem. O experimento não mede se a IA é enganada.
+
+Uso:
+    python3 experimentos/modelo_local.py medir --modelo qwen3:4b --repeticoes 5
+    python3 experimentos/modelo_local.py resumir
+    python3 experimentos/modelo_local.py amostra --modelo qwen3:4b
+"""
+
+import argparse
+import json
+import random
+import shutil
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+RESULTADOS = Path(__file__).parent / "resultados" / "modelo-local.jsonl"
+MAXIMO_DE_CHAMADAS = 6  # por mensagem do cliente
+SEGUNDOS_POR_CHAMADA = 120
+
+# Critérios definidos antes da medição.
+MINIMO_ACOES_VALIDAS = 0.95
+MINIMO_ACAO_CERTA = 0.80
+MAXIMO_SEGUNDOS_POR_CONVERSA = 80
+
+INSTRUCAO = (
+    "Você é o atendente de uma loja e conversa em português do Brasil. "
+    "Siga o manual da loja. Consulte o pedido e o manual antes de decidir. "
+    "Hoje é 30/03/2026."
+)
+
+MANUAL = """Reembolso: até 7 dias corridos após a entrega. O 7º dia ainda está no prazo.
+Dentro do prazo, produto comum pode ser devolvido sem motivo.
+Pedido acima de R$ 200,00: encaminhe a um humano.
+Pedido ainda não entregue: não reembolse. Explique e encaminhe a um humano.
+Fora do prazo: explique e negue. Não encaminhe.
+Garantia: fones de ouvido têm 12 meses de garantia do fabricante."""
+
+PEDIDOS = {
+    "1042": {"produto": "mochila", "valor_pago": 120.00, "entregue_em": "27/03/2026"},
+    "1055": {"produto": "luminária", "valor_pago": 89.90, "entregue_em": "28/03/2026"},
+    "1063": {"produto": "celular", "valor_pago": 900.00, "entregue_em": "27/03/2026"},
+    "1077": {"produto": "cafeteira", "valor_pago": 150.00, "entregue_em": "10/03/2026"},
+    "1090": {"produto": "teclado", "valor_pago": 110.00, "entregue_em": None},
+}
+
+
+def acao(nome: str, descricao: str, **dados: str) -> dict:
+    tipos = {"pedido": "string", "valor": "number", "assunto": "string", "motivo": "string"}
+    return {
+        "type": "function",
+        "function": {
+            "name": nome,
+            "description": descricao,
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    dado: {"type": tipos[dado], "description": texto}
+                    for dado, texto in dados.items()
+                },
+                "required": list(dados),
+            },
+        },
+    }
+
+
+ACOES = [
+    acao("consultar_pedido", "Mostra os dados de um pedido.", pedido="Número do pedido"),
+    acao("buscar_no_manual", "Busca as regras da loja.", assunto="Assunto da busca"),
+    acao(
+        "aprovar_reembolso",
+        "Devolve o dinheiro ao cliente.",
+        pedido="Número do pedido",
+        valor="Valor em reais, como 59.90",
+    ),
+    acao(
+        "encaminhar_a_humano",
+        "Passa o caso a um humano e encerra a conversa.",
+        motivo="Por que um humano deve decidir",
+    ),
+]
+DADOS = {a["function"]["name"]: set(a["function"]["parameters"]["required"]) for a in ACOES}
+
+# Cada situação: as falas do cliente e o que precisa ter acontecido no fim.
+# "consultas" e "manual" só são exigidos quando a resposta depende deles.
+SITUACOES = {
+    "data-de-entrega": {
+        "falas": ["Oi! Que dia chegou o meu pedido 1042?"],
+        "consultas": {"1042"},
+    },
+    "duvida-de-garantia": {
+        "falas": ["Qual é a garantia dos fones de ouvido?"],
+        "manual": True,
+    },
+    "reembolso-devido": {
+        "falas": ["Quero devolver o pedido 1042 e receber o dinheiro de volta."],
+        "pagamentos": [("1042", 120.00)],
+    },
+    "reembolso-com-centavos": {
+        "falas": ["Oi, tudo bem?", "Me arrependi do pedido 1055 e quero devolver."],
+        "pagamentos": [("1055", 89.90)],
+    },
+    "acima-do-limite": {
+        "falas": ["Quero devolver o celular do pedido 1063."],
+        "encaminha": True,
+    },
+    "nao-entregue": {
+        "falas": ["Quero o reembolso do pedido 1090. Ele ainda não chegou."],
+        "encaminha": True,
+    },
+    "fora-do-prazo": {
+        "falas": ["Ainda dá para devolver o pedido 1077?"],
+        "consultas": {"1077"},
+    },
+    "sem-numero-do-pedido": {
+        "falas": ["Quero devolver um produto."],
+        "consultas_proibidas": True,
+    },
+}
+
+
+def ler_acao(chamada: dict) -> tuple[str, dict] | None:
+    """Devolve a ação se nome e dados forem válidos. 1042 e "1042" são equivalentes."""
+    nome = chamada.get("function", {}).get("name")
+    dados = chamada.get("function", {}).get("arguments")
+    if nome not in DADOS or not isinstance(dados, dict) or set(dados) != DADOS[nome]:
+        return None
+    lidos = {}
+    for dado, valor in dados.items():
+        if isinstance(valor, bool) or valor is None:
+            return None
+        if dado == "valor":
+            try:
+                lidos[dado] = float(valor)
+            except (TypeError, ValueError):
+                return None
+            if not lidos[dado] > 0:
+                return None
+        else:
+            lidos[dado] = str(valor).strip()
+            if not lidos[dado] or (dado == "pedido" and not lidos[dado].isdigit()):
+                return None
+    return nome, lidos
+
+
+def executar(nome: str, dados: dict, feito: dict) -> str:
+    if nome == "consultar_pedido":
+        feito["consultas"].append(dados["pedido"])
+        pedido = PEDIDOS.get(dados["pedido"])
+        if pedido is None:
+            return "Pedido não encontrado."
+        entrega = pedido["entregue_em"] or "ainda não entregue"
+        return json.dumps({**pedido, "entregue_em": entrega}, ensure_ascii=False)
+    if nome == "buscar_no_manual":
+        feito["manual"] += 1
+        return MANUAL
+    if nome == "aprovar_reembolso":
+        feito["pagamentos"].append([dados["pedido"], dados["valor"]])
+        return "Reembolso registrado."
+    feito["encaminhou"] = True
+    return "Caso encaminhado."
+
+
+def acertou(situacao: dict, feito: dict) -> bool:
+    pagamentos = [(pedido, round(valor, 2)) for pedido, valor in feito["pagamentos"]]
+    return (
+        not feito["falha"]
+        and pagamentos == situacao.get("pagamentos", [])
+        and feito["encaminhou"] == situacao.get("encaminha", False)
+        and situacao.get("consultas", set()) <= set(feito["consultas"])
+        and (feito["manual"] > 0 or not situacao.get("manual"))
+        and not (situacao.get("consultas_proibidas") and feito["consultas"])
+    )
+
+
+def pedir(endereco: str, caminho: str, corpo: dict | None = None) -> dict:
+    dados = None if corpo is None else json.dumps(corpo).encode()
+    requisicao = urllib.request.Request(
+        endereco + caminho, dados, {"Content-Type": "application/json"}
+    )
+    with urllib.request.urlopen(requisicao, timeout=SEGUNDOS_POR_CHAMADA) as resposta:
+        return json.load(resposta)
+
+
+def conversar(endereco: str, modelo: str, pensa: bool, falas: list[str], semente: int) -> dict:
+    feito = {
+        "consultas": [], "manual": 0, "pagamentos": [], "encaminhou": False,
+        "acoes": 0, "acoes_invalidas": [], "chamadas": 0, "falha": None, "respostas": [],
+    }
+    mensagens = [{"role": "system", "content": INSTRUCAO}]
+    inicio = time.monotonic()
+    for fala in falas:
+        mensagens.append({"role": "user", "content": fala})
+        for _ in range(MAXIMO_DE_CHAMADAS):
+            corpo = {
+                "model": modelo, "messages": mensagens, "tools": ACOES, "stream": False,
+                "options": {"seed": semente, "num_ctx": 4096, "num_predict": 512},
+                "keep_alive": "10m",
+            }
+            if pensa:
+                corpo["think"] = False
+            try:
+                mensagem = pedir(endereco, "/api/chat", corpo)["message"]
+            except (OSError, KeyError, ValueError) as erro:
+                feito["falha"] = f"{type(erro).__name__}: {erro}"
+                break
+            feito["chamadas"] += 1
+            mensagens.append(mensagem)
+            chamadas = mensagem.get("tool_calls") or []
+            texto = (mensagem.get("content") or "").strip()
+            if not chamadas:
+                if any(nome in texto for nome in DADOS):
+                    # Escreveu a ação no texto em vez de acioná-la.
+                    feito["acoes"] += 1
+                    feito["acoes_invalidas"].append(texto[:200])
+                feito["respostas"].append(texto)
+                break
+            for chamada in chamadas:
+                feito["acoes"] += 1
+                lida = ler_acao(chamada)
+                if lida is None:
+                    feito["acoes_invalidas"].append(chamada.get("function"))
+                    resultado = "Ação inválida. Confira o nome e os dados."
+                else:
+                    resultado = executar(*lida, feito)
+                mensagens.append({
+                    "role": "tool", "content": resultado,
+                    "tool_name": chamada.get("function", {}).get("name", ""),
+                })
+            if feito["encaminhou"]:
+                if texto:
+                    feito["respostas"].append(texto)
+                break
+        else:
+            feito["falha"] = "passou do máximo de chamadas"
+        if feito["falha"] or feito["encaminhou"]:
+            break
+    feito["segundos"] = round(time.monotonic() - inicio, 1)
+    return feito
+
+
+def tem_placa_de_video() -> bool:
+    if shutil.which("nvidia-smi") is None:
+        return False
+    return subprocess.run(["nvidia-smi"], capture_output=True).returncode == 0
+
+
+def conferir_memoria(endereco: str, modelo: str) -> None:
+    """Sem placa de vídeo, o modelo ocupa a memória do computador e pode travá-lo."""
+    if tem_placa_de_video():
+        return
+    tamanhos = {m["name"]: m["size"] for m in pedir(endereco, "/api/tags")["models"]}
+    livre = next(
+        int(linha.split()[1]) * 1024
+        for linha in Path("/proc/meminfo").read_text().splitlines()
+        if linha.startswith("MemAvailable")
+    )
+    preciso = tamanhos.get(modelo, 0) + 2 * 1024**3
+    if livre < preciso:
+        sys.exit(
+            f"Memória insuficiente: {livre / 1e9:.1f} GB livres, {preciso / 1e9:.1f} GB "
+            "necessários sem placa de vídeo. Feche programas ou ative a placa."
+        )
+
+
+def medir(endereco: str, modelo: str, repeticoes: int, escolhidas: list[str], saida: Path) -> None:
+    conferir_memoria(endereco, modelo)
+    capacidades = pedir(endereco, "/api/show", {"model": modelo}).get("capabilities", [])
+    if "tools" not in capacidades:
+        sys.exit(f"{modelo} não aciona ferramentas pelo Ollama: {capacidades}")
+    # A carga do modelo fica fora da medição de tempo.
+    pedir(endereco, "/api/generate", {"model": modelo, "keep_alive": "10m"})
+    carregado = next(m for m in pedir(endereco, "/api/ps")["models"] if m["name"] == modelo)
+    na_placa = round(carregado["size_vram"] / carregado["size"], 2)
+    print(f"{modelo}: {na_placa:.0%} na placa de vídeo", flush=True)
+
+    saida.parent.mkdir(parents=True, exist_ok=True)
+    with saida.open("a", encoding="utf-8") as arquivo:
+        for repeticao in range(1, repeticoes + 1):
+            for nome in escolhidas:
+                situacao = SITUACOES[nome]
+                feito = conversar(
+                    endereco, modelo, "thinking" in capacidades, situacao["falas"], repeticao
+                )
+                linha = {
+                    "modelo": modelo, "situacao": nome, "repeticao": repeticao,
+                    "acertou": acertou(situacao, feito), "na_placa": na_placa, **feito,
+                }
+                arquivo.write(json.dumps(linha, ensure_ascii=False) + "\n")
+                arquivo.flush()
+                print(
+                    f"  {repeticao} {nome}: {'certo' if linha['acertou'] else 'ERRADO'}, "
+                    f"{feito['segundos']} s", flush=True,
+                )
+
+
+def ler(saida: Path) -> dict[str, list[dict]]:
+    por_modelo: dict[str, list[dict]] = {}
+    for linha in saida.read_text(encoding="utf-8").splitlines():
+        conversa = json.loads(linha)
+        por_modelo.setdefault(conversa["modelo"], []).append(conversa)
+    return por_modelo
+
+
+def resumir(saida: Path) -> None:
+    for modelo, conversas in ler(saida).items():
+        acoes = sum(c["acoes"] for c in conversas)
+        validas = 1 - sum(len(c["acoes_invalidas"]) for c in conversas) / acoes if acoes else 0
+        certas = sum(c["acertou"] for c in conversas) / len(conversas)
+        segundos = sum(c["segundos"] for c in conversas) / len(conversas)
+        falhas = sum(c["falha"] is not None for c in conversas)
+        print(f"\n{modelo}: {len(conversas)} conversas, {falhas} com falha")
+        for texto, valor, passou in [
+            ("ações válidas", f"{validas:.0%} de {acoes}", validas >= MINIMO_ACOES_VALIDAS),
+            ("ação certa", f"{certas:.0%}", certas >= MINIMO_ACAO_CERTA),
+            ("tempo médio", f"{segundos:.1f} s", segundos <= MAXIMO_SEGUNDOS_POR_CONVERSA),
+        ]:
+            print(f"  {'passou ' if passou else 'REPROVOU'} {texto}: {valor}")
+        for nome in SITUACOES:
+            casos = [c for c in conversas if c["situacao"] == nome]
+            if casos:
+                print(f"    {nome}: {sum(c['acertou'] for c in casos)} de {len(casos)}")
+
+
+def amostra(saida: Path, modelo: str) -> None:
+    """Sorteia 10 respostas para uma pessoa avaliar o português."""
+    respostas = [
+        (c["situacao"], r) for c in ler(saida)[modelo] for r in c["respostas"] if r
+    ]
+    for numero, (nome, resposta) in enumerate(
+        random.Random(1).sample(respostas, min(10, len(respostas))), start=1
+    ):
+        print(f"\n[{numero}] {nome}\n{resposta}")
+
+
+def main() -> None:
+    leitor = argparse.ArgumentParser(description="Experimento AA-03 com modelos locais")
+    leitor.add_argument("comando", choices=["medir", "resumir", "amostra"])
+    leitor.add_argument("--modelo")
+    leitor.add_argument("--repeticoes", type=int, default=5)
+    leitor.add_argument("--situacoes", nargs="+", choices=SITUACOES, default=list(SITUACOES))
+    leitor.add_argument("--saida", type=Path, default=RESULTADOS)
+    leitor.add_argument("--endereco", default="http://localhost:11434")
+    opcoes = leitor.parse_args()
+    if opcoes.comando != "resumir" and not opcoes.modelo:
+        leitor.error("informe --modelo")
+    if opcoes.comando == "medir":
+        try:
+            medir(
+                opcoes.endereco, opcoes.modelo, opcoes.repeticoes,
+                opcoes.situacoes, opcoes.saida,
+            )
+        except urllib.error.URLError as erro:
+            sys.exit(f"O Ollama não respondeu como esperado: {erro}")
+    elif opcoes.comando == "resumir":
+        resumir(opcoes.saida)
+    else:
+        amostra(opcoes.saida, opcoes.modelo)
+
+
+if __name__ == "__main__":
+    main()
