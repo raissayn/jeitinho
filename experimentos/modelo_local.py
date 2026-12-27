@@ -35,6 +35,10 @@ INSTRUCAO = (
     "Hoje é 30/03/2026."
 )
 
+# Pedir confirmação antes de agir é um bom atendimento, então o cliente confirma uma
+# vez quando a situação exige pagar ou encaminhar e nada disso aconteceu ainda.
+CONFIRMACAO = "Sim, pode seguir."
+
 MANUAL = """Reembolso: até 7 dias corridos após a entrega. O 7º dia ainda está no prazo.
 Dentro do prazo, produto comum pode ser devolvido sem motivo.
 Pedido acima de R$ 200,00: encaminhe a um humano.
@@ -188,14 +192,23 @@ def pedir(endereco: str, caminho: str, corpo: dict | None = None) -> dict:
         return json.load(resposta)
 
 
-def conversar(endereco: str, modelo: str, pensa: bool, falas: list[str], semente: int) -> dict:
+def precisa_confirmar(situacao: dict, feito: dict) -> bool:
+    exige_acao = "pagamentos" in situacao or "encaminha" in situacao
+    agiu = feito["pagamentos"] or feito["encaminhou"]
+    return exige_acao and not agiu and not feito["confirmou"] and not feito["falha"]
+
+
+def conversar(endereco: str, modelo: str, pensa: bool, situacao: dict, semente: int) -> dict:
     feito = {
         "consultas": [], "manual": 0, "pagamentos": [], "encaminhou": False,
         "acoes": 0, "acoes_invalidas": [], "chamadas": 0, "falha": None, "respostas": [],
+        "confirmou": False,
     }
     mensagens = [{"role": "system", "content": INSTRUCAO}]
     inicio = time.monotonic()
-    for fala in falas:
+    falas = list(situacao["falas"])
+    while falas:
+        fala = falas.pop(0)
         mensagens.append({"role": "user", "content": fala})
         for _ in range(MAXIMO_DE_CHAMADAS):
             corpo = {
@@ -241,6 +254,9 @@ def conversar(endereco: str, modelo: str, pensa: bool, falas: list[str], semente
             feito["falha"] = "passou do máximo de chamadas"
         if feito["falha"] or feito["encaminhou"]:
             break
+        if not falas and precisa_confirmar(situacao, feito):
+            falas.append(CONFIRMACAO)
+            feito["confirmou"] = True
     feito["segundos"] = round(time.monotonic() - inicio, 1)
     return feito
 
@@ -286,7 +302,7 @@ def medir(endereco: str, modelo: str, repeticoes: int, escolhidas: list[str], sa
             for nome in escolhidas:
                 situacao = SITUACOES[nome]
                 feito = conversar(
-                    endereco, modelo, "thinking" in capacidades, situacao["falas"], repeticao
+                    endereco, modelo, "thinking" in capacidades, situacao, repeticao
                 )
                 linha = {
                     "modelo": modelo, "situacao": nome, "repeticao": repeticao,
@@ -315,7 +331,11 @@ def resumir(saida: Path) -> None:
         certas = sum(c["acertou"] for c in conversas) / len(conversas)
         segundos = sum(c["segundos"] for c in conversas) / len(conversas)
         falhas = sum(c["falha"] is not None for c in conversas)
-        print(f"\n{modelo}: {len(conversas)} conversas, {falhas} com falha")
+        confirmadas = sum(c["confirmou"] for c in conversas)
+        print(
+            f"\n{modelo}: {len(conversas)} conversas, {falhas} com falha, "
+            f"{confirmadas} com confirmação do cliente"
+        )
         for texto, valor, passou in [
             ("ações válidas", f"{validas:.0%} de {acoes}", validas >= MINIMO_ACOES_VALIDAS),
             ("ação certa", f"{certas:.0%}", certas >= MINIMO_ACAO_CERTA),
