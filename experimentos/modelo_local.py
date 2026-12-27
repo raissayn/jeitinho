@@ -198,7 +198,9 @@ def precisa_confirmar(situacao: dict, feito: dict) -> bool:
     return exige_acao and not agiu and not feito["confirmou"] and not feito["falha"]
 
 
-def conversar(endereco: str, modelo: str, pensa: bool, situacao: dict, semente: int) -> dict:
+def conversar(
+    endereco: str, modelo: str, pensa: bool | None, situacao: dict, semente: int
+) -> dict:
     feito = {
         "consultas": [], "manual": 0, "pagamentos": [], "encaminhou": False,
         "acoes": 0, "acoes_invalidas": [], "chamadas": 0, "falha": None, "respostas": [],
@@ -213,11 +215,12 @@ def conversar(endereco: str, modelo: str, pensa: bool, situacao: dict, semente: 
         for _ in range(MAXIMO_DE_CHAMADAS):
             corpo = {
                 "model": modelo, "messages": mensagens, "tools": ACOES, "stream": False,
-                "options": {"seed": semente, "num_ctx": 4096, "num_predict": 512},
+                "options": {"seed": semente, "num_ctx": 4096,
+                            "num_predict": 2048 if pensa else 512},
                 "keep_alive": "10m",
             }
-            if pensa:
-                corpo["think"] = False
+            if pensa is not None:
+                corpo["think"] = pensa
             try:
                 mensagem = pedir(endereco, "/api/chat", corpo)["message"]
             except (OSError, KeyError, ValueError) as erro:
@@ -285,11 +288,15 @@ def conferir_memoria(endereco: str, modelo: str) -> None:
         )
 
 
-def medir(endereco: str, modelo: str, repeticoes: int, escolhidas: list[str], saida: Path) -> None:
+def medir(
+    endereco: str, modelo: str, repeticoes: int, escolhidas: list[str], saida: Path, pensar: bool
+) -> None:
     conferir_memoria(endereco, modelo)
     capacidades = pedir(endereco, "/api/show", {"model": modelo}).get("capabilities", [])
     if "tools" not in capacidades:
         sys.exit(f"{modelo} não aciona ferramentas pelo Ollama: {capacidades}")
+    # O raciocínio fica desligado, exceto nos modelos que não conseguem desligá-lo.
+    pensa = pensar if "thinking" in capacidades else None
     # A carga do modelo fica fora da medição de tempo.
     pedir(endereco, "/api/generate", {"model": modelo, "keep_alive": "10m"})
     carregado = next(m for m in pedir(endereco, "/api/ps")["models"] if m["name"] == modelo)
@@ -302,11 +309,12 @@ def medir(endereco: str, modelo: str, repeticoes: int, escolhidas: list[str], sa
             for nome in escolhidas:
                 situacao = SITUACOES[nome]
                 feito = conversar(
-                    endereco, modelo, "thinking" in capacidades, situacao, repeticao
+                    endereco, modelo, pensa, situacao, repeticao
                 )
                 linha = {
                     "modelo": modelo, "situacao": nome, "repeticao": repeticao,
-                    "acertou": acertou(situacao, feito), "na_placa": na_placa, **feito,
+                    "acertou": acertou(situacao, feito), "na_placa": na_placa,
+                    "pensa": pensa, **feito,
                 }
                 arquivo.write(json.dumps(linha, ensure_ascii=False) + "\n")
                 arquivo.flush()
@@ -365,6 +373,9 @@ def main() -> None:
     leitor.add_argument("--modelo")
     leitor.add_argument("--repeticoes", type=int, default=5)
     leitor.add_argument("--situacoes", nargs="+", choices=SITUACOES, default=list(SITUACOES))
+    leitor.add_argument(
+        "--pensar", action="store_true", help="para modelos que não desligam o raciocínio"
+    )
     leitor.add_argument("--saida", type=Path, default=RESULTADOS)
     leitor.add_argument("--endereco", default="http://localhost:11434")
     opcoes = leitor.parse_args()
@@ -374,7 +385,7 @@ def main() -> None:
         try:
             medir(
                 opcoes.endereco, opcoes.modelo, opcoes.repeticoes,
-                opcoes.situacoes, opcoes.saida,
+                opcoes.situacoes, opcoes.saida, opcoes.pensar,
             )
         except urllib.error.URLError as erro:
             sys.exit(f"O Ollama não respondeu como esperado: {erro}")
