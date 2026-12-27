@@ -2,9 +2,11 @@
 
 | | |
 | --- | --- |
-| **Status** | Medição concluída, escolha do modelo a confirmar |
+| **Status** | Em revisão: o medidor tinha uma falha, e a medição será refeita |
 | **Data** | 27/12/2026 |
 | **Responde a** | AA-03 da [arquitetura](../arquitetura.md) |
+
+> **Atenção:** os acertos e a recomendação abaixo não valem. Na situação "fora do prazo", os modelos às vezes ofereciam um reembolso indevido, e o script contava como acerto porque o cliente não respondia. Em uma sondagem com resposta do cliente, o Qwen3.5 4B pagou indevidamente em 3 de 5 conversas, e o Ministral 3 3B, em 2 de 5.
 
 ## 1. Pergunta
 

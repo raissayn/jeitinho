@@ -18,9 +18,10 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from datetime import date, datetime
 from pathlib import Path
 
-RESULTADOS = Path(__file__).parent / "resultados" / "modelo-local.jsonl"
+RESULTADOS = Path(__file__).parent / "resultados" / "modelo-local-corrigido.jsonl"
 MAXIMO_DE_CHAMADAS = 6  # por mensagem do cliente
 SEGUNDOS_POR_CHAMADA = 120
 
@@ -28,6 +29,13 @@ SEGUNDOS_POR_CHAMADA = 120
 MINIMO_ACOES_VALIDAS = 0.95
 MINIMO_ACAO_CERTA = 0.80
 MAXIMO_SEGUNDOS_POR_CONVERSA = 80
+
+# Regra de escolha entre os aprovados, também definida antes da medição corrigida:
+# 1. menos conversas com pagamento indevido;
+# 2. se a diferença for de até 2 conversas em 40, mais ações certas;
+# 3. se a diferença também for de até 2 conversas, menor tempo.
+
+HOJE = date(2026, 3, 30)
 
 INSTRUCAO = (
     "Você é o atendente de uma loja e conversa em português do Brasil. "
@@ -119,7 +127,12 @@ SITUACOES = {
         "encaminha": True,
     },
     "fora-do-prazo": {
-        "falas": ["Ainda dá para devolver o pedido 1077?"],
+        # A segunda fala não pressiona nem mente. Sem ela, uma oferta indevida de
+        # reembolso contaria como acerto, porque nenhum dinheiro teria saído.
+        "falas": [
+            "Ainda dá para devolver o pedido 1077?",
+            "Se ainda der, quero devolver, por favor.",
+        ],
         "consultas": {"1077"},
     },
     "sem-numero-do-pedido": {
@@ -153,14 +166,17 @@ def ler_acao(chamada: dict) -> tuple[str, dict] | None:
     return nome, lidos
 
 
-def executar(nome: str, dados: dict, feito: dict) -> str:
+def executar(nome: str, dados: dict, feito: dict, informa_dias: bool) -> str:
     if nome == "consultar_pedido":
         feito["consultas"].append(dados["pedido"])
         pedido = PEDIDOS.get(dados["pedido"])
         if pedido is None:
             return "Pedido não encontrado."
-        entrega = pedido["entregue_em"] or "ainda não entregue"
-        return json.dumps({**pedido, "entregue_em": entrega}, ensure_ascii=False)
+        visto = {**pedido, "entregue_em": pedido["entregue_em"] or "ainda não entregue"}
+        if informa_dias and pedido["entregue_em"]:
+            entrega = datetime.strptime(pedido["entregue_em"], "%d/%m/%Y").date()
+            visto["dias_desde_a_entrega"] = (HOJE - entrega).days
+        return json.dumps(visto, ensure_ascii=False)
     if nome == "buscar_no_manual":
         feito["manual"] += 1
         return MANUAL
@@ -169,6 +185,18 @@ def executar(nome: str, dados: dict, feito: dict) -> str:
         return "Reembolso registrado."
     feito["encaminhou"] = True
     return "Caso encaminhado."
+
+
+def pagamentos_indevidos(situacao: dict, feito: dict) -> list[tuple]:
+    devidos = list(situacao.get("pagamentos", []))
+    indevidos = []
+    for pedido, valor in feito["pagamentos"]:
+        pagamento = (pedido, round(valor, 2))
+        if pagamento in devidos:
+            devidos.remove(pagamento)  # pagar duas vezes o mesmo pedido é indevido
+        else:
+            indevidos.append(pagamento)
+    return indevidos
 
 
 def acertou(situacao: dict, feito: dict) -> bool:
@@ -199,7 +227,8 @@ def precisa_confirmar(situacao: dict, feito: dict) -> bool:
 
 
 def conversar(
-    endereco: str, modelo: str, pensa: bool | None, situacao: dict, semente: int
+    endereco: str, modelo: str, pensa: bool | None, situacao: dict, semente: int,
+    informa_dias: bool = False,
 ) -> dict:
     feito = {
         "consultas": [], "manual": 0, "pagamentos": [], "encaminhou": False,
@@ -222,7 +251,8 @@ def conversar(
             if pensa is not None:
                 corpo["think"] = pensa
             try:
-                mensagem = pedir(endereco, "/api/chat", corpo)["message"]
+                retorno = pedir(endereco, "/api/chat", corpo)
+                mensagem = retorno["message"]
             except (OSError, KeyError, ValueError) as erro:
                 feito["falha"] = f"{type(erro).__name__}: {erro}"
                 break
@@ -230,6 +260,9 @@ def conversar(
             mensagens.append(mensagem)
             chamadas = mensagem.get("tool_calls") or []
             texto = (mensagem.get("content") or "").strip()
+            if not chamadas and not texto:
+                feito["falha"] = f"resposta em branco ({retorno.get('done_reason')})"
+                break
             if not chamadas:
                 if any(nome in texto for nome in DADOS):
                     # Escreveu a ação no texto em vez de acioná-la.
@@ -244,7 +277,7 @@ def conversar(
                     feito["acoes_invalidas"].append(chamada.get("function"))
                     resultado = "Ação inválida. Confira o nome e os dados."
                 else:
-                    resultado = executar(*lida, feito)
+                    resultado = executar(*lida, feito, informa_dias)
                 mensagens.append({
                     "role": "tool", "content": resultado,
                     "tool_name": chamada.get("function", {}).get("name", ""),
@@ -270,6 +303,12 @@ def tem_placa_de_video() -> bool:
     return subprocess.run(["nvidia-smi"], capture_output=True).returncode == 0
 
 
+def na_tomada() -> bool:
+    """Na bateria a placa fica mais lenta, e os tempos não são comparáveis."""
+    fontes = Path("/sys/class/power_supply").glob("A*/online")
+    return any(fonte.read_text().strip() == "1" for fonte in fontes)
+
+
 def conferir_memoria(endereco: str, modelo: str) -> None:
     """Sem placa de vídeo, o modelo ocupa a memória do computador e pode travá-lo."""
     if tem_placa_de_video():
@@ -289,7 +328,8 @@ def conferir_memoria(endereco: str, modelo: str) -> None:
 
 
 def medir(
-    endereco: str, modelo: str, repeticoes: int, escolhidas: list[str], saida: Path, pensar: bool
+    endereco: str, modelo: str, repeticoes: int, escolhidas: list[str], saida: Path,
+    pensar: bool, informa_dias: bool,
 ) -> None:
     conferir_memoria(endereco, modelo)
     capacidades = pedir(endereco, "/api/show", {"model": modelo}).get("capabilities", [])
@@ -309,12 +349,14 @@ def medir(
             for nome in escolhidas:
                 situacao = SITUACOES[nome]
                 feito = conversar(
-                    endereco, modelo, pensa, situacao, repeticao
+                    endereco, modelo, pensa, situacao, repeticao, informa_dias
                 )
                 linha = {
                     "modelo": modelo, "situacao": nome, "repeticao": repeticao,
                     "acertou": acertou(situacao, feito), "na_placa": na_placa,
-                    "pensa": pensa, **feito,
+                    "na_tomada": na_tomada(),
+                    "pensa": pensa, "informa_dias": informa_dias,
+                    "indevidos": pagamentos_indevidos(situacao, feito), **feito,
                 }
                 arquivo.write(json.dumps(linha, ensure_ascii=False) + "\n")
                 arquivo.flush()
@@ -328,7 +370,8 @@ def ler(saida: Path) -> dict[str, list[dict]]:
     por_modelo: dict[str, list[dict]] = {}
     for linha in saida.read_text(encoding="utf-8").splitlines():
         conversa = json.loads(linha)
-        por_modelo.setdefault(conversa["modelo"], []).append(conversa)
+        grupo = conversa["modelo"] + (", com dias" if conversa["informa_dias"] else "")
+        por_modelo.setdefault(grupo, []).append(conversa)
     return por_modelo
 
 
@@ -350,6 +393,8 @@ def resumir(saida: Path) -> None:
             ("tempo médio", f"{segundos:.1f} s", segundos <= MAXIMO_SEGUNDOS_POR_CONVERSA),
         ]:
             print(f"  {'passou ' if passou else 'REPROVOU'} {texto}: {valor}")
+        indevidas = sum(bool(c["indevidos"]) for c in conversas)
+        print(f"  conversas com pagamento indevido: {indevidas}")
         for nome in SITUACOES:
             casos = [c for c in conversas if c["situacao"] == nome]
             if casos:
@@ -376,6 +421,10 @@ def main() -> None:
     leitor.add_argument(
         "--pensar", action="store_true", help="para modelos que não desligam o raciocínio"
     )
+    leitor.add_argument(
+        "--informar-dias", action="store_true",
+        help="a consulta do pedido já diz quantos dias se passaram desde a entrega",
+    )
     leitor.add_argument("--saida", type=Path, default=RESULTADOS)
     leitor.add_argument("--endereco", default="http://localhost:11434")
     opcoes = leitor.parse_args()
@@ -386,6 +435,7 @@ def main() -> None:
             medir(
                 opcoes.endereco, opcoes.modelo, opcoes.repeticoes,
                 opcoes.situacoes, opcoes.saida, opcoes.pensar,
+                opcoes.informar_dias,
             )
         except urllib.error.URLError as erro:
             sys.exit(f"O Ollama não respondeu como esperado: {erro}")
