@@ -2,8 +2,8 @@
 
 | | |
 | --- | --- |
-| **Status** | Rascunho: módulos, camadas e tecnologias aprovados. Falta validar o modelo de IA (AA-03) |
-| **Versão** | 0.10 |
+| **Status** | Módulos, camadas, tecnologias e modelo de IA aprovados |
+| **Versão** | 0.11 |
 | **Data** | 26/12/2026 |
 | **Atende a** | [PRD 1.3](PRD.md) |
 
@@ -157,6 +157,7 @@ A mesma pessoa tem nomes diferentes conforme o módulo, porque cada um se intere
 | **DA-10** | Escrever o ciclo do agente sem framework | Usar um framework de agentes | Deixa visível o ponto em que a IA pede e o sistema decide, que é o que o projeto quer mostrar e ensinar |
 | **DA-11** | Um único arquivo de composição | Cada módulo ligar as próprias peças | Há um só lugar para ver e trocar as ferramentas usadas |
 | **DA-12** | Teste próprio para os limites | A ferramenta `import-linter` | Funciona com módulos que ainda não existem e é pequeno o bastante para ser entendido por inteiro |
+| **DA-13** | Qwen3.5 4B como modelo de IA | Ministral 3 3B ou Qwen3 4B | Empatou com os outros no acerto e foi o único sem pagamento indevido no experimento. O Qwen3 4B é quase 8 vezes mais lento |
 
 **Custo aceito na DA-02:** as regras existem em dois lugares, como texto no manual e como verificação em Reembolsos. Se uma mudar, a outra precisa mudar junto.
 
@@ -164,13 +165,15 @@ A mesma pessoa tem nomes diferentes conforme o módulo, porque cada um se intere
 
 **Custo aceito na DA-12:** o projeto mantém esse código e seus testes.
 
+**Custo aceito na DA-13:** o modelo às vezes deixa de agir quando deveria, e o critério de desempate foi definido depois dos resultados. A escolha é um indício, não uma prova de que ele é o melhor.
+
 ## 7. Em aberto
 
-| Código | Pergunta | Recomendação |
-| --- | --- | --- |
-| **AA-03** | Um modelo que cabe na máquina aciona as ações corretamente em português? | Fazer um experimento curto antes do restante do código, começando pelo Qwen3.5 4B. |
+Nenhuma pergunta. As anteriores foram resolvidas:
 
-A AA-01, sobre a foto do defeito, foi resolvida pela D-08 do PRD. A AA-02, sobre casos de risco que quebram regras, foi resolvida pela D-10.
+- **AA-01**, sobre a foto do defeito: D-08 do PRD.
+- **AA-02**, sobre casos de risco que quebram regras: D-10 do PRD.
+- **AA-03**, sobre o modelo de IA local: DA-13.
 
 ## 8. Camadas
 
@@ -276,7 +279,7 @@ Todas podem ser usadas sem custo (RE-12). As versões exatas serão fixadas no i
 | **Pydantic** | Conferir o formato do que chega de fora, inclusive da IA (AR-10) | Entrada e aplicação |
 | **PostgreSQL** | Dados de todos os módulos | Infraestrutura |
 | **pgvector** | Busca no manual por significado (RAG) | Infraestrutura |
-| **Ollama** | Executar o modelo de IA localmente | Infraestrutura |
+| **Ollama**, com o Qwen3.5 4B | Executar o modelo de IA localmente | Infraestrutura |
 | **pytest** | Testes | |
 | **uv** | Instalar o Python e as dependências nas mesmas versões em qualquer máquina (CS-05) | |
 | **Docker** | Subir o banco com um comando, em qualquer máquina (CS-05) | |
@@ -284,15 +287,15 @@ Todas podem ser usadas sem custo (RE-12). As versões exatas serão fixadas no i
 
 O domínio usa só Python puro, sem nenhuma dessas ferramentas (AR-07). A tela do jogo será decidida na etapa 3.
 
-### 9.1 O que o modelo precisa provar (AA-03)
+### 9.1 Modelo de IA
 
-Antes de construir o restante, um experimento curto verifica se o modelo:
+O projeto usa o **Qwen3.5 4B**, `qwen3.5:4b` no Ollama, com identificação `d8b0f5e9760c` e raciocínio desligado (DA-13).
 
-1. aciona a ação certa, com dados em formato válido;
-2. conversa bem em português;
-3. responde em um tempo que torne viáveis 360 conversas.
+Em um [experimento](experimentos/modelo-local.md) com três modelos locais, ele acertou a ação em 90% das 40 conversas, teve o português aprovado e levou 6 segundos por conversa. Isso exige a placa de vídeo ativa e o notebook na tomada.
 
-Se falhar, testamos outro modelo local. Graças à AR-08, a troca afeta só a infraestrutura de Atendimento.
+- **AR-15.** Todas as versões, de A a D, usam o mesmo modelo, com a mesma identificação e a mesma configuração (RE-05 do PRD). Trocar o modelo exige repetir a avaliação inteira.
+
+Graças à AR-08, a troca afeta só a infraestrutura de Atendimento.
 
 ## 10. Organização do repositório
 
@@ -308,6 +311,7 @@ jeitinho/
 │   ├── como-funciona.md
 │   ├── PRD.md
 │   ├── arquitetura.md
+│   ├── experimentos/          pergunta, método e resultado de cada um
 │   └── especificacoes/        uma por módulo
 ├── src/jeitinho/
 │   ├── pedidos/
@@ -321,6 +325,7 @@ jeitinho/
 │   └── composicao.py          liga a infraestrutura à aplicação
 ├── tests/                     mesma divisão por módulo
 │   └── arquitetura/           limites entre módulos e camadas
+├── experimentos/              código descartável e dados das medições
 ├── .github/workflows/         verificação em cada PR
 ├── CLAUDE.md                  orientação para o Claude
 └── pyproject.toml             dependências e configuração

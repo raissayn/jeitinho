@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Medição concluída, escolha do modelo a confirmar |
+| **Status** | Concluído. Modelo escolhido: Qwen3.5 4B (DA-13) |
 | **Data** | 27/12/2026 |
 | **Responde a** | AA-03 da [arquitetura](../arquitetura.md) |
 
@@ -65,11 +65,11 @@ O português do Qwen3 4B não foi avaliado porque ele é quase 8 vezes mais lent
 | Fora do prazo | 4 | 4 | 5 |
 | Sem número do pedido | 5 | 5 | 3 |
 
-## 5. Recomendação: Qwen3.5 4B
+## 5. Escolha: Qwen3.5 4B
 
 A regra combinada era escolher o modelo que mais acertasse a ação. Pela contagem, seriam o Ministral ou o Qwen3, mas a diferença é de **uma conversa em 40**, pequena demais para separá-los.
 
-Para desempatar, a recomendação considera o tipo de erro. O Qwen3.5 4B foi o único que não pagou indevidamente: seus quatro erros foram deixar de agir.
+Para desempatar, a escolha considera o tipo de erro. O Qwen3.5 4B foi o único que não pagou indevidamente: seus quatro erros foram deixar de agir.
 
 **Esse desempate foi proposto depois de ver os resultados.** Um pagamento indevido em 40 também pode ser acaso, então ele é um indício, não uma prova.
 
