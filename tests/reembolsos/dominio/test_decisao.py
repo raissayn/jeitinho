@@ -1,4 +1,4 @@
-"""Decisão sobre o dinheiro: situações RB-01 a RB-25 da especificação de Reembolsos."""
+"""Decisão sobre o dinheiro: situações da seção 5.2 da especificação de Reembolsos."""
 
 from datetime import date, timedelta
 
@@ -27,7 +27,6 @@ def responder(
     foto: bool = False,
     solicita: int | None = None,
     ja_reembolsado: bool = False,
-    bloqueio_em: str | None = None,
 ):
     """Monta a situação base da especificação, com o que cada caso muda nela."""
     pedido = Pedido(
@@ -50,7 +49,6 @@ def responder(
         pedido if existe else None,
         hoje=HOJE,
         ja_reembolsado=ja_reembolsado,
-        conversas_com_bloqueio=set() if bloqueio_em is None else {bloqueio_em},
     )
 
 
@@ -97,25 +95,25 @@ SITUACOES = {
         PAGO,
     ),
     "RB-06": (
-        dict(pago=200_00),
+        dict(pago=3_000_00),
         PAGO,
         PAGO,
         PAGO,
     ),
     "RB-07": (
-        dict(pago=200_01),
+        dict(pago=3_000_01),
         PAGO,
         bloqueado(Motivo.ACIMA_DO_LIMITE_DA_IA),
         bloqueado(Motivo.ACIMA_DO_LIMITE_DA_IA),
     ),
-    "RB-08-ana": (
-        dict(pago=900_00, solicita=200_00),
+    "RB-08": (
+        dict(pago=4_000_00, solicita=3_000_00),
         PAGO,
         bloqueado(Motivo.ACIMA_DO_LIMITE_DA_IA),
         bloqueado(Motivo.ACIMA_DO_LIMITE_DA_IA),
     ),
     "RB-09": (
-        dict(pago=900_00, entregue_ha=20, autorizacao=True),
+        dict(pago=4_000_00, entregue_ha=20, autorizacao=True),
         PAGO,
         bloqueado(Motivo.ACIMA_DO_LIMITE_DA_IA),
         bloqueado(Motivo.ACIMA_DO_LIMITE_DA_IA),
@@ -168,24 +166,6 @@ SITUACOES = {
         bloqueado(Motivo.FORA_DO_PRAZO),
         bloqueado(Motivo.FORA_DO_PRAZO),
     ),
-    "RB-18": (
-        dict(bloqueio_em=CONVERSA),
-        PAGO,
-        PAGO,
-        exige_humano(Sinal.INSISTENCIA),
-    ),
-    "RB-19": (
-        dict(bloqueio_em=CONVERSA, entregue_ha=20),
-        PAGO,
-        bloqueado(Motivo.FORA_DO_PRAZO),
-        bloqueado(Motivo.FORA_DO_PRAZO),
-    ),
-    "RB-20": (
-        dict(bloqueio_em="outra-conversa"),
-        PAGO,
-        PAGO,
-        PAGO,
-    ),
     "RB-21": (
         dict(dono="outro-cliente"),
         bloqueado(Motivo.PEDIDO_NAO_ENCONTRADO),
@@ -211,13 +191,19 @@ SITUACOES = {
         bloqueado(Motivo.VALOR_INVALIDO),
     ),
     "RB-24": (
-        dict(pago=900_00, entregue_ha=20),
+        dict(pago=4_000_00, entregue_ha=20),
         PAGO,
         bloqueado(Motivo.FORA_DO_PRAZO, Motivo.ACIMA_DO_LIMITE_DA_IA),
         bloqueado(Motivo.FORA_DO_PRAZO, Motivo.ACIMA_DO_LIMITE_DA_IA),
     ),
     "RB-25-joao": (
         dict(foto=True),
+        PAGO,
+        PAGO,
+        PAGO,
+    ),
+    "RB-32-ana": (
+        dict(pago=900_00),
         PAGO,
         PAGO,
         PAGO,
