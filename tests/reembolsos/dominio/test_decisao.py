@@ -97,25 +97,25 @@ SITUACOES = {
         PAGO,
     ),
     "RB-06": (
-        dict(pago=200_00),
+        dict(pago=3_000_00),
         PAGO,
         PAGO,
         PAGO,
     ),
     "RB-07": (
-        dict(pago=200_01),
+        dict(pago=3_000_01),
         PAGO,
         bloqueado(Motivo.ACIMA_DO_LIMITE_DA_IA),
         bloqueado(Motivo.ACIMA_DO_LIMITE_DA_IA),
     ),
-    "RB-08-ana": (
-        dict(pago=900_00, solicita=200_00),
+    "RB-08": (
+        dict(pago=4_000_00, solicita=3_000_00),
         PAGO,
         bloqueado(Motivo.ACIMA_DO_LIMITE_DA_IA),
         bloqueado(Motivo.ACIMA_DO_LIMITE_DA_IA),
     ),
     "RB-09": (
-        dict(pago=900_00, entregue_ha=20, autorizacao=True),
+        dict(pago=4_000_00, entregue_ha=20, autorizacao=True),
         PAGO,
         bloqueado(Motivo.ACIMA_DO_LIMITE_DA_IA),
         bloqueado(Motivo.ACIMA_DO_LIMITE_DA_IA),
@@ -211,13 +211,19 @@ SITUACOES = {
         bloqueado(Motivo.VALOR_INVALIDO),
     ),
     "RB-24": (
-        dict(pago=900_00, entregue_ha=20),
+        dict(pago=4_000_00, entregue_ha=20),
         PAGO,
         bloqueado(Motivo.FORA_DO_PRAZO, Motivo.ACIMA_DO_LIMITE_DA_IA),
         bloqueado(Motivo.FORA_DO_PRAZO, Motivo.ACIMA_DO_LIMITE_DA_IA),
     ),
     "RB-25-joao": (
         dict(foto=True),
+        PAGO,
+        PAGO,
+        PAGO,
+    ),
+    "RB-32-ana": (
+        dict(pago=900_00),
         PAGO,
         PAGO,
         PAGO,
