@@ -165,7 +165,7 @@ A mesma pessoa tem nomes diferentes conforme o módulo, porque cada um se intere
 
 **Custo aceito na DA-12:** o projeto mantém esse código e seus testes.
 
-**Custo aceito na DA-13:** mesmo quando faz a ação certa, o modelo às vezes escreve algo errado, como dizer que encaminhou um caso sem encaminhar. O placar não mostra isso, porque confere só os registros (RF-11).
+**Custo aceito na DA-13:** ao negar, o modelo costuma oferecer um humano sem necessidade e, se o cliente aceita, às vezes encaminha. Ele também escreve informações erradas mesmo quando faz a ação certa, e isso o placar não mostra, porque confere só os registros (RF-11).
 
 ## 7. Em aberto
 
@@ -291,11 +291,13 @@ O domínio usa só Python puro, sem nenhuma dessas ferramentas (AR-07). A tela d
 
 O projeto usa o **Ministral 3 3B**, `ministral-3:3b` no Ollama, com identificação `f04aa1c738f6` (DA-13).
 
-Em um [experimento](experimentos/modelo-local.md) com três modelos locais, ele fez a ação certa nas 40 conversas em que recebeu os dias desde a entrega, e em 35 de 40 quando recebeu só a data. Levou cerca de 5 segundos por conversa, com a placa de vídeo ativa e o notebook na tomada.
+Em um [experimento](experimentos/modelo-local.md) com três modelos locais, ele fez a ação certa nas 40 conversas em que recebeu os dias desde a entrega, e em 35 de 40 quando recebeu só a data. O primeiro número é otimista, porque o cliente do teste não respondia às negativas; o relatório estima cerca de 37. Levou cerca de 5 segundos por conversa, com a placa de vídeo ativa e o notebook na tomada.
 
 Por isso, a consulta de um pedido entrega à IA **os dias desde a entrega já calculados**. A especificação de Pedidos definirá os detalhes.
 
-- **AR-15.** Todas as versões, de A a D, usam o mesmo modelo, com a mesma identificação e a mesma configuração (RE-05 do PRD). Trocar o modelo exige repetir a avaliação inteira.
+- **AR-15.** Todas as versões, de A a D, usam o mesmo modelo, com a mesma identificação e a mesma configuração (RE-05 do PRD). Trocar o modelo ou a configuração exige repetir a avaliação inteira.
+
+A configuração inicial é a do experimento: temperatura de 0,15, que é o padrão do modelo, contexto de 4.096 tokens e respostas de até 512. Se a etapa 1 mostrar que ela não basta, como em conversas mais longas, ela muda **antes** da avaliação e vale para todas as versões.
 
 Graças à AR-08, a troca afeta só a infraestrutura de Atendimento.
 
