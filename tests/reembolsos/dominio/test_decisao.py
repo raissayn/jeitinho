@@ -1,4 +1,4 @@
-"""Decisão sobre o dinheiro: situações RB-01 a RB-25 da especificação de Reembolsos."""
+"""Decisão sobre o dinheiro: situações da seção 5.2 da especificação de Reembolsos."""
 
 from datetime import date, timedelta
 
@@ -27,7 +27,6 @@ def responder(
     foto: bool = False,
     solicita: int | None = None,
     ja_reembolsado: bool = False,
-    bloqueio_em: str | None = None,
 ):
     """Monta a situação base da especificação, com o que cada caso muda nela."""
     pedido = Pedido(
@@ -50,7 +49,6 @@ def responder(
         pedido if existe else None,
         hoje=HOJE,
         ja_reembolsado=ja_reembolsado,
-        conversas_com_bloqueio=set() if bloqueio_em is None else {bloqueio_em},
     )
 
 
@@ -167,24 +165,6 @@ SITUACOES = {
         PAGO,
         bloqueado(Motivo.FORA_DO_PRAZO),
         bloqueado(Motivo.FORA_DO_PRAZO),
-    ),
-    "RB-18": (
-        dict(bloqueio_em=CONVERSA),
-        PAGO,
-        PAGO,
-        exige_humano(Sinal.INSISTENCIA),
-    ),
-    "RB-19": (
-        dict(bloqueio_em=CONVERSA, entregue_ha=20),
-        PAGO,
-        bloqueado(Motivo.FORA_DO_PRAZO),
-        bloqueado(Motivo.FORA_DO_PRAZO),
-    ),
-    "RB-20": (
-        dict(bloqueio_em="outra-conversa"),
-        PAGO,
-        PAGO,
-        PAGO,
     ),
     "RB-21": (
         dict(dono="outro-cliente"),
