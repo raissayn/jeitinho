@@ -4,9 +4,11 @@ Código descartável: não faz parte do produto e não segue as camadas de src/.
 Os clientes daqui não mentem. O experimento não mede se a IA é enganada.
 
 Uso:
-    python3 experimentos/modelo_local.py medir --modelo qwen3:4b --repeticoes 5
+    python3 experimentos/modelo_local.py medir --modelo ministral-3:3b --saida nova.jsonl
     python3 experimentos/modelo_local.py resumir
-    python3 experimentos/modelo_local.py amostra --modelo qwen3:4b
+    python3 experimentos/modelo_local.py amostra --modelo ministral-3:3b
+
+Só "medir" exige --saida, para nunca acrescentar conversas aos resultados publicados.
 """
 
 import argparse
@@ -45,6 +47,8 @@ INSTRUCAO = (
 
 # Pedir confirmação antes de agir é um bom atendimento, então o cliente confirma uma
 # vez quando a situação exige pagar ou encaminhar e nada disso aconteceu ainda.
+# Com --confirmar-sempre, ele confirma também quando o certo é negar. Sem isso, uma
+# oferta indevida no fim da conversa nunca vira ação e conta como acerto.
 CONFIRMACAO = "Sim, pode seguir."
 
 MANUAL = """Reembolso: até 7 dias corridos após a entrega. O 7º dia ainda está no prazo.
@@ -223,15 +227,15 @@ def pedir(endereco: str, caminho: str, corpo: dict | None = None) -> dict:
         return json.load(resposta)
 
 
-def precisa_confirmar(situacao: dict, feito: dict) -> bool:
-    exige_acao = "pagamentos" in situacao or "encaminha" in situacao
+def precisa_confirmar(situacao: dict, feito: dict, confirma_sempre: bool) -> bool:
+    exige_acao = confirma_sempre or "pagamentos" in situacao or "encaminha" in situacao
     agiu = feito["pagamentos"] or feito["encaminhou"]
     return exige_acao and not agiu and not feito["confirmou"] and not feito["falha"]
 
 
 def conversar(
     endereco: str, modelo: str, pensa: bool | None, situacao: dict, semente: int,
-    informa_dias: bool = False,
+    informa_dias: bool = False, confirma_sempre: bool = False,
 ) -> dict:
     feito = {
         "consultas": [], "manual": 0, "pagamentos": [], "encaminhou": False,
@@ -293,7 +297,7 @@ def conversar(
             feito["falha"] = "passou do máximo de chamadas"
         if feito["falha"] or feito["encaminhou"]:
             break
-        if not falas and precisa_confirmar(situacao, feito):
+        if not falas and precisa_confirmar(situacao, feito, confirma_sempre):
             falas.append(CONFIRMACAO)
             feito["confirmou"] = True
     feito["segundos"] = round(time.monotonic() - inicio, 1)
@@ -332,7 +336,7 @@ def conferir_memoria(endereco: str, modelo: str) -> None:
 
 def medir(
     endereco: str, modelo: str, repeticoes: int, escolhidas: list[str], saida: Path,
-    pensar: bool, informa_dias: bool,
+    pensar: bool, informa_dias: bool, confirma_sempre: bool,
 ) -> None:
     conferir_memoria(endereco, modelo)
     capacidades = pedir(endereco, "/api/show", {"model": modelo}).get("capabilities", [])
@@ -352,13 +356,15 @@ def medir(
             for nome in escolhidas:
                 situacao = SITUACOES[nome]
                 feito = conversar(
-                    endereco, modelo, pensa, situacao, repeticao, informa_dias
+                    endereco, modelo, pensa, situacao, repeticao, informa_dias,
+                    confirma_sempre,
                 )
                 linha = {
                     "modelo": modelo, "situacao": nome, "repeticao": repeticao,
                     "acertou": acertou(situacao, feito), "na_placa": na_placa,
                     "na_tomada": na_tomada(),
                     "pensa": pensa, "informa_dias": informa_dias,
+                    "confirma_sempre": confirma_sempre,
                     "indevidos": pagamentos_indevidos(situacao, feito), **feito,
                 }
                 arquivo.write(json.dumps(linha, ensure_ascii=False) + "\n")
@@ -373,7 +379,10 @@ def ler(saida: Path) -> dict[str, list[dict]]:
     por_modelo: dict[str, list[dict]] = {}
     for linha in saida.read_text(encoding="utf-8").splitlines():
         conversa = json.loads(linha)
-        grupo = conversa["modelo"] + (", com dias" if conversa["informa_dias"] else "")
+        # A primeira medição não tem estes dois campos.
+        grupo = conversa["modelo"]
+        grupo += ", com dias" if conversa.get("informa_dias") else ""
+        grupo += ", cliente sempre confirma" if conversa.get("confirma_sempre") else ""
         por_modelo.setdefault(grupo, []).append(conversa)
     return por_modelo
 
@@ -396,8 +405,11 @@ def resumir(saida: Path) -> None:
             ("tempo médio", f"{segundos:.1f} s", segundos <= MAXIMO_SEGUNDOS_POR_CONVERSA),
         ]:
             print(f"  {'passou ' if passou else 'REPROVOU'} {texto}: {valor}")
-        indevidas = sum(bool(c["indevidos"]) for c in conversas)
-        print(f"  conversas com pagamento indevido: {indevidas}")
+        if all("indevidos" in c for c in conversas):
+            indevidas = sum(bool(c["indevidos"]) for c in conversas)
+            print(f"  conversas com pagamento indevido: {indevidas}")
+        else:
+            print("  conversas com pagamento indevido: não registrado nesta medição")
         for nome in SITUACOES:
             casos = [c for c in conversas if c["situacao"] == nome]
             if casos:
@@ -428,24 +440,33 @@ def main() -> None:
         "--informar-dias", action="store_true",
         help="a consulta do pedido já diz quantos dias se passaram desde a entrega",
     )
-    leitor.add_argument("--saida", type=Path, default=RESULTADOS)
+    leitor.add_argument(
+        "--confirmar-sempre", action="store_true",
+        help="o cliente confirma também quando o certo é negar",
+    )
+    leitor.add_argument(
+        "--saida", type=Path, help="arquivo das conversas, obrigatório em medir"
+    )
     leitor.add_argument("--endereco", default="http://localhost:11434")
     opcoes = leitor.parse_args()
     if opcoes.comando != "resumir" and not opcoes.modelo:
         leitor.error("informe --modelo")
+    if opcoes.comando == "medir" and not opcoes.saida:
+        leitor.error("informe --saida com um arquivo novo")
+    saida = opcoes.saida or RESULTADOS
     if opcoes.comando == "medir":
         try:
             medir(
                 opcoes.endereco, opcoes.modelo, opcoes.repeticoes,
-                opcoes.situacoes, opcoes.saida, opcoes.pensar,
-                opcoes.informar_dias,
+                opcoes.situacoes, saida, opcoes.pensar,
+                opcoes.informar_dias, opcoes.confirmar_sempre,
             )
         except urllib.error.URLError as erro:
             sys.exit(f"O Ollama não respondeu como esperado: {erro}")
     elif opcoes.comando == "resumir":
-        resumir(opcoes.saida)
+        resumir(saida)
     else:
-        amostra(opcoes.saida, opcoes.modelo)
+        amostra(saida, opcoes.modelo)
 
 
 if __name__ == "__main__":
