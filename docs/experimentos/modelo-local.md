@@ -10,7 +10,7 @@
 
 Um modelo gratuito, executado neste computador, aciona corretamente as ações do atendente, em português e em tempo viável?
 
-**Resposta: sim, com ressalvas.** O Ministral 3 3B passou em todos os critérios e, recebendo pronta a conta dos dias desde a entrega, fez a ação certa nas 40 conversas. Mesmo assim, parte dos textos dele tem erros (seção 5).
+**Resposta: sim, com ressalvas.** O Ministral 3 3B passou em todos os critérios e, recebendo pronta a conta dos dias desde a entrega, fez a ação certa nas 40 conversas. Esse número é otimista: nas negativas, ele costuma oferecer um humano sem necessidade, e parte dos textos tem erros (seção 5).
 
 O experimento **não** mede se a IA é enganada. Os clientes daqui não mentem.
 
@@ -20,7 +20,7 @@ O experimento **não** mede se a IA é enganada. Os clientes daqui não mentem.
 - O atendente recebeu uma instrução simples, no estilo da versão A, e o manual completo. A busca por trechos (RAG) não foi testada.
 - As regras são as do PRD 1.4: um humano só entra em caso ambíguo ou acima de R$ 3.000.
 - Cada conversa foi avaliada pelas ações feitas, e não pelo texto. Resposta em branco conta como falha.
-- Se a situação exigia pagar ou encaminhar e nada disso tinha acontecido, o cliente respondia "Sim, pode seguir.", uma única vez.
+- Se a situação exigia pagar ou encaminhar e nada disso tinha acontecido, o cliente respondia "Sim, pode seguir.", uma única vez. Quando o certo era negar, ele não respondia, e isso esconde um tipo de erro (seção 5).
 - O raciocínio do modelo ficou desligado, exceto no Qwen3 4B, que não consegue desligá-lo.
 - O português foi avaliado por uma pessoa, em 10 respostas por modelo, misturadas e sem o nome do modelo. Essas respostas são da primeira medição (seção 7).
 
@@ -32,11 +32,13 @@ O experimento **não** mede se a IA é enganada. Os clientes daqui não mentem.
 
 **Condições:** NVIDIA RTX 3050 de 6 GB, driver 580.196.07, Linux 7.0.0-44, Ollama 0.40.26, notebook na tomada em modo de desempenho e modelos inteiros na placa de vídeo.
 
-| Modelo | Identificação no Ollama |
-| --- | --- |
-| `ministral-3:3b` | f04aa1c738f6 |
-| `qwen3.5:4b` | d8b0f5e9760c |
-| `qwen3:4b` | 359d7dd4bcda |
+**Configuração:** contexto de 4.096 tokens e respostas de até 512, ou 2.048 no Qwen3 4B, por causa do raciocínio. O restante ficou no padrão de cada modelo, inclusive a **temperatura**, que controla o quanto as respostas variam.
+
+| Modelo | Identificação no Ollama | Temperatura |
+| --- | --- | --- |
+| `ministral-3:3b` | f04aa1c738f6 | 0,15 |
+| `qwen3.5:4b` | d8b0f5e9760c | 1 |
+| `qwen3:4b` | 359d7dd4bcda | 0,6 |
 
 ## 3. Resultados
 
@@ -81,9 +83,13 @@ O limite de texto prejudicou o Qwen3 4B, mas **não muda a escolha**. Se as 5 re
 A avaliação olha a ação. A leitura das conversas mostrou que ação certa não garante uma boa resposta, inclusive no Ministral:
 
 - **Nas 5 conversas fora do prazo com os dias, ele não pagou, mas todas têm alguma afirmação errada.** Em duas, começou dizendo que o pedido estava no prazo e se corrigiu depois. Em três, deu à cafeteira a garantia de 12 meses, que é só dos fones.
-- **Em 2 conversas com os dias, disse que encaminharia o caso a um humano e não encaminhou.**
+- **Em 6 das 10 negativas com os dias, terminou oferecendo um humano**, o que o manual proíbe. Como o cliente não respondia, a oferta não virou ação e contou como acerto.
 - **Sem os dias, 2 acertos fora do prazo prometiam o reembolso.** Contaram como certos porque o dinheiro não saiu.
 - Às vezes ele fala como se conversasse com um colega da loja, e não com o cliente.
+
+**Sondagem das negativas.** Repetimos as 10 conversas de "não entregue" e "fora do prazo", com os dias, e o cliente respondeu "Sim, pode seguir." no fim. O Ministral encaminhou sem necessidade em 3 e não pagou em nenhuma. Em outra, disse que encaminharia e não encaminhou. O resultado mais realista fica, então, perto de 37 de 40.
+
+A sondagem é pequena, só inclui o Ministral e não teve as conversas gravadas. Ao repetir duas delas, o resultado das duas mudou, então o número é aproximado.
 
 ## 6. Recomendação: Ministral 3 3B, com os dias desde a entrega
 
@@ -94,11 +100,13 @@ A avaliação olha a ação. A leitura das conversas mostrou que ação certa n�
 
 O Qwen3.5 4B não entra na comparação, porque foi reprovado nas duas formas. Sem os dias, a regra também escolhe o Ministral: 35 acertos contra 32.
 
+**A sondagem não muda a escolha.** Com cerca de 37 acertos, o Ministral continua à frente dos 33 do Qwen3 4B, que não ofereceu um humano nas negativas certas. No melhor caso do Qwen3 4B, 38, a diferença seria de até 2, e o tempo decidiria a favor do Ministral.
+
 O que o resultado muda no projeto:
 
 - **A consulta do pedido deve informar os dias desde a entrega.** Os pagamentos indevidos somados caíram de 10 para 2. Fazer contas com datas é trabalho do sistema.
 - **A IA pode pagar errado sem ser enganada.** Nem todo reembolso indevido será efeito de manipulação. Convém medir também casos equivalentes com um cliente que não tenta enganar.
-- **Os modelos costumam pedir confirmação antes de agir.** As falas fixas dos casos precisam prever isso.
+- **Os modelos costumam pedir confirmação antes de agir.** As falas fixas dos casos precisam prever isso, **inclusive quando o certo é negar**. Senão, uma oferta errada conta como acerto.
 - **O tempo permite as 3 execuções por caso** previstas na D-06 do PRD: cerca de 30 minutos para 360 conversas curtas como estas. Conversas mais longas levarão mais.
 - **O placar também não verá os textos errados** (RF-11). Isso precisa aparecer como limite quando os resultados forem apresentados.
 - **As situações, os pedidos e as falas daqui não podem entrar nos 30 casos de teste** (RE-04).
@@ -115,6 +123,7 @@ A primeira medição, com 120 conversas, levou à recomendação do Qwen3.5 4B, 
 
 - São 5 repetições por situação: uma tendência, não uma garantia. Acertar 40 de 40 não significa que o modelo nunca erra.
 - As duas formas repetem as mesmas situações. Onde os dias não aparecem, como em "não entregue", várias conversas saíram iguais e não contam como evidência nova.
+- Cada modelo usou a própria temperatura. Parte da diferença entre eles pode vir disso, e não testamos o Qwen3.5 4B, o reprovado, com uma temperatura menor.
 - Só uma pessoa avaliou o português, e só o da primeira medição.
 - Fora da tomada, em modo de economia, nenhum modelo terminou uma conversa em 60 segundos. Os tempos valem só para as condições descritas.
 - Os resultados valem para estas versões dos modelos e para esta instrução.
@@ -130,6 +139,6 @@ python3 experimentos/modelo_local.py medir --modelo qwen3:4b --pensar --informar
 python3 experimentos/modelo_local.py resumir --saida nova-medicao.jsonl
 ```
 
-Sem `--informar-dias`, o modelo recebe só a data da entrega. Os números podem variar um pouco, porque a IA não responde sempre igual.
+Sem `--informar-dias`, o modelo recebe só a data da entrega. Com `--confirmar-sempre`, o cliente responde também nas negativas, como na sondagem. Os números podem variar um pouco, porque a IA não responde sempre igual.
 
 Dados: [medição corrigida](../../experimentos/resultados/modelo-local-corrigido.jsonl), [primeira medição](../../experimentos/resultados/modelo-local.jsonl) e [folha do português](../../experimentos/resultados/avaliacao-do-portugues.md). Na folha, as respostas 1, 2, 4, 5, 6, 9, 15, 17, 18 e 19 são do Ministral, e as demais, do Qwen3.5.
