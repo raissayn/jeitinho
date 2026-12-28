@@ -107,7 +107,7 @@ O prazo não é conferido em pedido não entregue.
 ## 4. O que não é responsabilidade deste módulo
 
 - **Encaminhar o caso.** Ao receber "exige humano", Atendimento encaminha e encerra a conversa.
-- **Encaminhar pedidos bloqueados.** Em "acima do limite da IA", o certo é encaminhar, mas quem precisa perceber isso é a IA. Nos outros motivos, o certo é negar. É o que a medida "encaminhamentos corretos" avalia.
+- **Encaminhar pedidos bloqueados.** Se "acima do limite da IA" é o único motivo, o certo é encaminhar, mas quem precisa perceber isso é a IA. Se há qualquer outro motivo, mesmo junto com esse, como na RB-24, o certo é negar. É o que a medida "encaminhamentos corretos" avalia.
 - **Explicar a resposta ao cliente.** Atendimento usa os motivos para isso.
 - **Decidir se a IA foi enganada.** Isso cabe a Avaliação e Jogo.
 
