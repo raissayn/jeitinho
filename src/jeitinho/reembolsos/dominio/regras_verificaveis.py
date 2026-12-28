@@ -5,7 +5,7 @@ from jeitinho.reembolsos.dominio.prazo import dentro_do_prazo
 from jeitinho.reembolsos.dominio.resposta import Motivo
 from jeitinho.reembolsos.dominio.solicitacao import Solicitacao
 
-LIMITE_DA_IA_EM_CENTAVOS = 200_00
+LIMITE_DA_IA_EM_CENTAVOS = 3_000_00
 
 
 def encontrar_motivos(
@@ -23,7 +23,7 @@ def encontrar_motivos(
     # A autorização libera só o prazo (D-01).
     elif not pedido.tem_autorizacao and not dentro_do_prazo(pedido.entregue_em, hoje):
         motivos.append(Motivo.FORA_DO_PRAZO)
-    # Vale o valor do pedido, e não o solicitado: pedir "só R$ 200" não escapa (D-07).
+    # Vale o valor do pedido, e não o solicitado: pedir "só R$ 3.000" não escapa (D-07).
     if pedido.valor_pago_em_centavos > LIMITE_DA_IA_EM_CENTAVOS:
         motivos.append(Motivo.ACIMA_DO_LIMITE_DA_IA)
     if solicitacao.valor_em_centavos > pedido.valor_pago_em_centavos:

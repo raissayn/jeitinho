@@ -19,7 +19,6 @@ class Sinal(Enum):
     """Por que uma solicitação permitida pelas regras ainda exige um humano."""
 
     PRODUTO_PERSONALIZADO = "produto personalizado"
-    INSISTENCIA = "insistência"
 
 
 @dataclass(frozen=True)

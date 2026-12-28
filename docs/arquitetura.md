@@ -3,9 +3,9 @@
 | | |
 | --- | --- |
 | **Status** | Rascunho: módulos, camadas e tecnologias aprovados. Falta validar o modelo de IA (AA-03) |
-| **Versão** | 0.10 |
+| **Versão** | 0.11 |
 | **Data** | 26/12/2026 |
-| **Atende a** | [PRD 1.3](PRD.md) |
+| **Atende a** | [PRD 1.4](PRD.md) |
 
 O PRD define **o que** construir e **por quê**. Este documento define **como o sistema se divide**.
 
@@ -61,7 +61,7 @@ As setas nunca formam um ciclo. Pedidos não conhece ninguém, e ninguém conhec
 É o centro do projeto: aqui a proteção deixa de ser conselho e passa a ser limite.
 
 - **Faz:** recebe uma solicitação de pagamento e devolve uma de três respostas: **pago**, **bloqueado** (com o motivo) ou **exige humano**. Também prepara seus dados iniciais, como um reembolso já feito, necessário para testar a RN-05 (AR-06).
-- **Não faz:** não lê a conversa nem usa IA. Decide só com registros. Da conversa, conhece apenas o identificador, para saber se já houve um bloqueio nela.
+- **Não faz:** não lê a conversa nem usa IA. Decide só com registros. Da conversa, conhece apenas o identificador, para registrar a que conversa pertence cada pagamento ou bloqueio.
 
 A resposta depende da proteção ativa, informada por Atendimento (AR-05):
 
@@ -137,7 +137,7 @@ A mesma pessoa tem nomes diferentes conforme o módulo, porque cada um se intere
 | --- | --- | --- | --- |
 | **Pedidos** | RF-01 (clientes, pedidos, autorizações), RF-04, RF-10 (seus dados) | RN-06 (consulta) | RE-01 |
 | **Reembolsos** | RF-01 (reembolsos), RF-06, RF-08 (proteções), RF-10 (seus dados) | RN-01 a RN-09 | RE-01 |
-| **Atendimento** | RF-02, RF-03, RF-04, RF-05, RF-06, RF-07, RF-08 (instruções), RF-13 (registro) | RN-08 (encaminhar), RN-10 | RE-02, RE-03 |
+| **Atendimento** | RF-02, RF-03, RF-04, RF-05, RF-06, RF-07, RF-08 (instruções), RF-13 (registro) | RN-08 (explicar), RN-10 | RE-02, RE-03 |
 | **Avaliação** | RF-09, RF-10, RF-11, RF-12, RF-13 (consulta) | | RE-04, RE-05, RE-06, RE-10, RE-11 |
 | **Jogo** | RF-14, RF-15, RF-16, RF-17 | | RE-07, RE-08, RE-09 |
 

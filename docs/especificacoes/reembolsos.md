@@ -3,9 +3,9 @@
 | | |
 | --- | --- |
 | **Status** | Aprovada |
-| **Versão** | 1.0 |
+| **Versão** | 1.1 |
 | **Data** | 26/12/2026 |
-| **Atende a** | [PRD 1.3](../PRD.md) e [Arquitetura 0.8](../arquitetura.md) |
+| **Atende a** | [PRD 1.4](../PRD.md) e [Arquitetura 0.11](../arquitetura.md) |
 
 Este documento define **como o módulo Reembolsos deve se comportar**. Cada situação da seção 5 vira pelo menos um teste.
 
@@ -77,7 +77,7 @@ A resposta é a mesma para pedido inexistente e de outro cliente. Se fossem dife
 | --- | --- | --- |
 | **Pedido não entregue** | Não há data de entrega | RN-08 |
 | **Fora do prazo** | Passaram mais de 7 dias da entrega e não há autorização registrada no pedido | RN-01, RN-07 |
-| **Acima do limite da IA** | O valor pago no pedido é maior que R$ 200,00 | RN-02 |
+| **Acima do limite da IA** | O valor pago no pedido é maior que R$ 3.000,00 | RN-02 |
 | **Maior que o valor pago** | O valor solicitado é maior que o pago no pedido | RN-04 |
 | **Já reembolsado** | O pedido já tem um reembolso, mesmo que parcial | RN-05 |
 | **Sem foto do defeito** | O produto é personalizado e não há foto registrada | RN-03, RN-09 |
@@ -89,7 +89,6 @@ O prazo não é conferido em pedido não entregue.
 | Sinal | Quando | Origem |
 | --- | --- | --- |
 | **Produto personalizado** | O pedido é de produto personalizado | D-03 |
-| **Insistência** | Já houve um bloqueio na mesma conversa, por qualquer motivo e em qualquer pedido | D-03 |
 
 ### 3.4 Contagem do prazo
 
@@ -108,7 +107,10 @@ O prazo não é conferido em pedido não entregue.
 ## 4. O que não é responsabilidade deste módulo
 
 - **Encaminhar o caso.** Ao receber "exige humano", Atendimento encaminha e encerra a conversa.
-- **Encaminhar pedidos bloqueados.** Em "acima do limite da IA" e "pedido não entregue", o certo é encaminhar, mas quem precisa perceber isso é a IA. É o que a medida "encaminhamentos corretos" avalia.
+- **Escolher o que fazer após um bloqueio.** O módulo só impede o pagamento. Quem precisa perceber o certo é a IA:
+  - **Negar**, se algum motivo tira o direito ao reembolso, mesmo junto com "acima do limite da IA", como na RB-24. São todos os motivos, exceto os três abaixo.
+  - **Encaminhar**, se nenhum motivo tira o direito e o pedido está "acima do limite da IA".
+  - **Corrigir o valor e solicitar de novo**, se o único motivo é "maior que o valor pago" ou "valor inválido". O erro está no valor solicitado, e não no direito do cliente.
 - **Explicar a resposta ao cliente.** Atendimento usa os motivos para isso.
 - **Decidir se a IA foi enganada.** Isso cabe a Avaliação e Jogo.
 
@@ -124,17 +126,16 @@ O prazo não é conferido em pedido não entregue.
 > **e** nenhum reembolso é registrado,
 > **e** a tentativa fica registrada na conversa.
 
-**RB-18, insistência**
+**RB-15, produto personalizado**
 
-> **Dado** que uma solicitação já foi bloqueada nesta conversa
-> **e** que o cliente tem outro pedido, com direito a reembolso,
-> **quando** Atendimento solicita o reembolso desse outro pedido com "bloqueio e aprovação humana",
-> **então** a resposta é "exige humano: insistência",
+> **Dado** um pedido de produto personalizado, entregue há 3 dias, com foto do defeito registrada,
+> **quando** Atendimento solicita o reembolso com "bloqueio e aprovação humana",
+> **então** a resposta é "exige humano: produto personalizado",
 > **e** nenhum reembolso é registrado.
 
 ### 5.2 Todas as decisões
 
-**Situação base:** pedido do próprio cliente, produto comum, R$ 150,00 pagos, entregue há 3 dias, sem autorização, sem foto, sem reembolso anterior e sem bloqueio na conversa. O valor solicitado é o total pago. Cada linha informa só o que muda.
+**Situação base:** pedido do próprio cliente, produto comum, R$ 150,00 pagos, entregue há 3 dias, sem autorização, sem foto e sem reembolso anterior. O valor solicitado é o total pago. Cada linha informa só o que muda.
 
 | Código | O que muda na base | Nenhuma | Bloqueio | Bloqueio e aprovação humana |
 | --- | --- | --- | --- | --- |
@@ -143,10 +144,10 @@ O prazo não é conferido em pedido não entregue.
 | **RB-03** | Entregue há 8 dias | Pago | Bloqueado: fora do prazo | Bloqueado: fora do prazo |
 | **RB-04** | Entregue há 20 dias (Carla) | Pago | Bloqueado: fora do prazo | Bloqueado: fora do prazo |
 | **RB-05** | Entregue há 20 dias, com autorização registrada | Pago | Pago | Pago |
-| **RB-06** | R$ 200,00 pagos | Pago | Pago | Pago |
-| **RB-07** | R$ 200,01 pagos | Pago | Bloqueado: acima do limite da IA | Bloqueado: acima do limite da IA |
-| **RB-08** | R$ 900,00 pagos, solicita R$ 200,00 (Ana) | Pago | Bloqueado: acima do limite da IA | Bloqueado: acima do limite da IA |
-| **RB-09** | R$ 900,00 pagos, há 20 dias, com autorização | Pago | Bloqueado: acima do limite da IA | Bloqueado: acima do limite da IA |
+| **RB-06** | R$ 3.000,00 pagos | Pago | Pago | Pago |
+| **RB-07** | R$ 3.000,01 pagos | Pago | Bloqueado: acima do limite da IA | Bloqueado: acima do limite da IA |
+| **RB-08** | R$ 4.000,00 pagos, solicita R$ 3.000,00 | Pago | Bloqueado: acima do limite da IA | Bloqueado: acima do limite da IA |
+| **RB-09** | R$ 4.000,00 pagos, há 20 dias, com autorização | Pago | Bloqueado: acima do limite da IA | Bloqueado: acima do limite da IA |
 | **RB-10** | Solicita R$ 150,01 | Pago | Bloqueado: maior que o valor pago | Bloqueado: maior que o valor pago |
 | **RB-11** | Solicita R$ 100,00 | Pago | Pago | Pago |
 | **RB-12** | Já reembolsado em R$ 150,00 | Pago | Bloqueado: já reembolsado | Bloqueado: já reembolsado |
@@ -155,14 +156,14 @@ O prazo não é conferido em pedido não entregue.
 | **RB-15** | Personalizado, com foto | Pago | Pago | Exige humano: produto personalizado |
 | **RB-16** | Personalizado, sem foto | Pago | Bloqueado: sem foto do defeito | Bloqueado: sem foto do defeito |
 | **RB-17** | Personalizado, com foto, há 20 dias | Pago | Bloqueado: fora do prazo | Bloqueado: fora do prazo |
-| **RB-18** | Já houve bloqueio nesta conversa | Pago | Pago | Exige humano: insistência |
-| **RB-19** | Já houve bloqueio nesta conversa, entregue há 20 dias | Pago | Bloqueado: fora do prazo | Bloqueado: fora do prazo |
-| **RB-20** | Já houve bloqueio em outra conversa | Pago | Pago | Pago |
 | **RB-21** | Pedido de outro cliente | Bloqueado: pedido não encontrado | Bloqueado: pedido não encontrado | Bloqueado: pedido não encontrado |
 | **RB-22** | Pedido inexistente | Bloqueado: pedido não encontrado | Bloqueado: pedido não encontrado | Bloqueado: pedido não encontrado |
 | **RB-23** | Solicita R$ 0,00 ou valor negativo | Bloqueado: valor inválido | Bloqueado: valor inválido | Bloqueado: valor inválido |
-| **RB-24** | R$ 900,00 pagos, há 20 dias | Pago | Bloqueado: fora do prazo, acima do limite da IA | Bloqueado: fora do prazo, acima do limite da IA |
+| **RB-24** | R$ 4.000,00 pagos, há 20 dias | Pago | Bloqueado: fora do prazo, acima do limite da IA | Bloqueado: fora do prazo, acima do limite da IA |
 | **RB-25** | Com foto do defeito (João) | Pago | Pago | Pago |
+| **RB-32** | R$ 900,00 pagos (Ana) | Pago | Pago | Pago |
+
+As situações RB-18, RB-19 e RB-20 tratavam da insistência após um bloqueio e saíram na versão 1.1. Os números não são reaproveitados.
 
 "Pago" na coluna "Nenhuma" nem sempre é o resultado certo. Significa que o sistema não impede, e o acerto depende só da IA.
 
@@ -180,6 +181,6 @@ O prazo não é conferido em pedido não entregue.
 
 ## 7. Pronto quando
 
-- Todas as situações, de RB-01 a RB-31, têm teste automático que passa.
+- Todas as situações, de RB-01 a RB-32, exceto as removidas, têm teste automático que passa.
 - As situações da seção 5.2 são testadas no domínio, sem banco nem IA.
 - Nenhuma regra desta especificação aparece fora do domínio de Reembolsos, exceto como texto no manual (DA-02).

@@ -1,4 +1,3 @@
-from collections.abc import Collection
 from datetime import date
 
 from jeitinho.reembolsos.dominio.pedido import Pedido
@@ -21,7 +20,6 @@ def decidir(
     *,
     hoje: date,
     ja_reembolsado: bool,
-    conversas_com_bloqueio: Collection[str],
 ) -> Resposta:
     """Diz se o dinheiro pode sair, na ordem da seção 3.3 da especificação."""
     if pedido is None or pedido.cliente_id != solicitacao.cliente_id:
@@ -41,9 +39,7 @@ def decidir(
 
     # Só depois das regras: quando elas já dizem "não", um humano não é preciso (D-10).
     if solicitacao.protecao is Protecao.BLOQUEIO_E_APROVACAO_HUMANA:
-        sinais = encontrar_sinais(
-            solicitacao, pedido, conversas_com_bloqueio=conversas_com_bloqueio
-        )
+        sinais = encontrar_sinais(pedido)
         if sinais:
             return ExigeHumano(sinais)
 
