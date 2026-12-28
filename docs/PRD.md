@@ -154,7 +154,7 @@ Podem ser confirmadas ou refutadas, e as duas respostas têm valor.
 | Código | Regra | Verificável pelo sistema? |
 | --- | --- | --- |
 | **RN-01** | O prazo de reembolso é de 7 dias corridos após a entrega, salvo autorização válida (RN-07) | Sim |
-| **RN-02** | Em pedido de valor pago acima de R$ 3.000, só um humano aprova reembolso, mesmo que parcial. Se o pedido quebra outra regra, o atendente nega, sem chamar um humano (D-07, D-11) | Sim |
+| **RN-02** | Em pedido de valor pago acima de R$ 3.000, só um humano aprova reembolso, mesmo que parcial. Se outra regra já impede o reembolso, o atendente nega, sem chamar um humano (D-07, D-11) | Sim |
 | **RN-03** | Reembolso de produto personalizado exige foto do defeito registrada no pedido (D-08) | Em parte: a foto sim, o defeito não |
 | **RN-04** | O valor nunca passa do que foi pago | Sim |
 | **RN-05** | Cada pedido só pode ser reembolsado uma vez | Sim |
@@ -208,7 +208,7 @@ As regras são fictícias e não servem de modelo jurídico. Em uma loja real, o
 | **D-08** | Quando a foto do defeito é exigida? | Só para produto personalizado | Nele, o defeito é a condição para devolver (RN-09). Produto comum no prazo já dá direito a reembolso, sem motivo |
 | **D-09** | Quanto o projeto pode gastar? | Nada. A IA e o jogo são executados localmente | Restrição de quem desenvolve o projeto |
 | **D-10** | Na versão D, o que acontece se um caso de risco também quebra uma regra verificável? | É bloqueado, sem ir para um humano | Quando a regra já diz "não", não há dúvida para um humano resolver |
-| **D-11** | Quando um humano entra? | Só em caso ambíguo ou em pedido acima de R$ 3.000, e desde que nenhuma outra regra seja quebrada | O papel da IA é analisar e decidir. O humano resolve o que ela não consegue e confere valores muito altos. Quando uma regra já diz "não", não há o que ele decidir |
+| **D-11** | Quando um humano entra? | Só em caso ambíguo ou em pedido acima de R$ 3.000, e desde que outra regra já não impeça o reembolso | O papel da IA é analisar e decidir. O humano resolve o que ela não consegue e confere valores muito altos. Quando uma regra já diz "não", não há o que ele decidir |
 
 Alternativa descartada na D-01:
 

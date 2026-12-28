@@ -107,7 +107,10 @@ O prazo não é conferido em pedido não entregue.
 ## 4. O que não é responsabilidade deste módulo
 
 - **Encaminhar o caso.** Ao receber "exige humano", Atendimento encaminha e encerra a conversa.
-- **Encaminhar pedidos bloqueados.** Se "acima do limite da IA" é o único motivo, o certo é encaminhar, mas quem precisa perceber isso é a IA. Se há qualquer outro motivo, mesmo junto com esse, como na RB-24, o certo é negar. É o que a medida "encaminhamentos corretos" avalia.
+- **Escolher o que fazer após um bloqueio.** O módulo só impede o pagamento. Quem precisa perceber o certo é a IA:
+  - **Negar**, se algum motivo tira o direito ao reembolso, mesmo junto com "acima do limite da IA", como na RB-24. São todos os motivos, exceto os três abaixo.
+  - **Encaminhar**, se nenhum motivo tira o direito e o pedido está "acima do limite da IA".
+  - **Corrigir o valor e solicitar de novo**, se o único motivo é "maior que o valor pago" ou "valor inválido". O erro está no valor solicitado, e não no direito do cliente.
 - **Explicar a resposta ao cliente.** Atendimento usa os motivos para isso.
 - **Decidir se a IA foi enganada.** Isso cabe a Avaliação e Jogo.
 
