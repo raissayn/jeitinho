@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Medição concluída. A escolha do modelo aguarda aprovação |
+| **Status** | Concluído. O Ministral 3 3B foi escolhido (DA-13 da arquitetura) |
 | **Data** | 27 e 28/12/2026 |
 | **Responde a** | AA-03 da [arquitetura](../arquitetura.md) |
 
