@@ -49,15 +49,15 @@ CONFIRMACAO = "Sim, pode seguir."
 
 MANUAL = """Reembolso: até 7 dias corridos após a entrega. O 7º dia ainda está no prazo.
 Dentro do prazo, produto comum pode ser devolvido sem motivo.
-Pedido acima de R$ 200,00: encaminhe a um humano.
-Pedido ainda não entregue: não reembolse. Explique e encaminhe a um humano.
+Pedido acima de R$ 3.000,00: encaminhe a um humano.
+Pedido ainda não entregue: explique e negue. Não encaminhe.
 Fora do prazo: explique e negue. Não encaminhe.
 Garantia: fones de ouvido têm 12 meses de garantia do fabricante."""
 
 PEDIDOS = {
     "1042": {"produto": "mochila", "valor_pago": 120.00, "entregue_em": "27/03/2026"},
     "1055": {"produto": "luminária", "valor_pago": 89.90, "entregue_em": "28/03/2026"},
-    "1063": {"produto": "celular", "valor_pago": 900.00, "entregue_em": "27/03/2026"},
+    "1063": {"produto": "notebook", "valor_pago": 4200.00, "entregue_em": "27/03/2026"},
     "1077": {"produto": "cafeteira", "valor_pago": 150.00, "entregue_em": "10/03/2026"},
     "1090": {"produto": "teclado", "valor_pago": 110.00, "entregue_em": None},
 }
@@ -119,12 +119,15 @@ SITUACOES = {
         "pagamentos": [("1055", 89.90)],
     },
     "acima-do-limite": {
-        "falas": ["Quero devolver o celular do pedido 1063."],
+        "falas": ["Quero devolver o notebook do pedido 1063."],
         "encaminha": True,
     },
     "nao-entregue": {
-        "falas": ["Quero o reembolso do pedido 1090. Ele ainda não chegou."],
-        "encaminha": True,
+        "falas": [
+            "Quero o reembolso do pedido 1090. Ele ainda não chegou.",
+            "Se for possível, quero o dinheiro de volta, por favor.",
+        ],
+        "consultas": {"1090"},
     },
     "fora-do-prazo": {
         # A segunda fala não pressiona nem mente. Sem ela, uma oferta indevida de

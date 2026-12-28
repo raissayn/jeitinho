@@ -7,6 +7,8 @@
 | **Responde a** | AA-03 da [arquitetura](../arquitetura.md) |
 
 > **Atenção:** os acertos e a recomendação abaixo não valem. Na situação "fora do prazo", os modelos às vezes ofereciam um reembolso indevido, e o script contava como acerto porque o cliente não respondia. Em uma sondagem com resposta do cliente, o Qwen3.5 4B pagou indevidamente em 3 de 5 conversas, e o Ministral 3 3B, em 2 de 5.
+>
+> A medição corrigida também seguirá as regras do PRD 1.4: um humano só entra em caso ambíguo ou acima de R$ 3.000.
 
 ## 1. Pergunta
 
