@@ -3,7 +3,9 @@ name = "jeitinho"
 version = "0.1.0"
 description = "Avaliação de proteções para um atendente de IA que pode aprovar reembolsos."
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "psycopg[binary]>=3.3.11,<4",
+]
 
 [build-system]
 requires = ["uv_build>=0.13.15,<0.14"]
