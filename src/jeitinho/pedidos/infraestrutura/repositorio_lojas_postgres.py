@@ -26,7 +26,8 @@ class RepositorioLojasPostgres:
         # Se algo falhar até o fim do bloco, o banco desfaz tudo (PE-24).
         with psycopg.connect(self._endereco) as conexao, conexao.cursor() as cursor:
             # Duas preparações ao mesmo tempo: a segunda espera a primeira terminar e
-            # então não insere nada. Buscar antes de inserir deixaria as duas passarem.
+            # então não insere nada. Só buscar antes não bastaria: as duas poderiam ver
+            # a conversa livre, e a segunda receberia um erro do banco, e não o nosso.
             cursor.execute(
                 """
                 INSERT INTO pedidos.lojas (conversa_id, hoje) VALUES (%s, %s)
