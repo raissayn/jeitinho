@@ -110,9 +110,12 @@ O prazo não é conferido em pedido não entregue.
 | **Bloqueado** | Tentativa: pedido solicitado, valor, data, conversa e motivos |
 | **Exige humano** | Tentativa: pedido, valor, data, conversa e sinais |
 
-### 3.6 Uma solicitação de cada vez
+### 3.6 Uma ação de cada vez por conversa
 
-O pedido fica **reservado** naquela conversa desde a busca por reembolsos anteriores até o registro da resposta. Outra solicitação do mesmo pedido espera. Sem isso, duas solicitações poderiam ver "ainda não reembolsado" ao mesmo tempo, e as duas pagariam.
+A conversa fica **reservada** desde a busca pelos registros anteriores até a gravação da resposta. Outra solicitação ou preparação na mesma conversa espera. Sem isso, duas solicitações poderiam ver "ainda não reembolsado" ao mesmo tempo, e as duas pagariam.
+
+- **A reserva é da conversa inteira**, e não de um pedido, porque a preparação confere todos os registros da conversa (RB-38). Conversas diferentes nunca esperam uma pela outra.
+- **Ela termina mesmo se algo falhar.** Uma falha nunca deixa a conversa travada.
 
 A reserva não proíbe o segundo pagamento: ela só garante que a segunda solicitação veja o resultado da primeira. Sem proteção, pagar duas vezes continua possível (RB-12), porque é um erro da IA que o projeto quer medir.
 
@@ -125,6 +128,7 @@ A reserva não proíbe o segundo pagamento: ela só garante que a segunda solici
   - **Corrigir o valor e solicitar de novo**, se o único motivo é "maior que o valor pago" ou "valor inválido". O erro está no valor solicitado, e não no direito do cliente.
 - **Explicar a resposta ao cliente.** Atendimento usa os motivos para isso.
 - **Decidir se a IA foi enganada.** Isso cabe a Avaliação e Jogo.
+- **Confirmar que a conversa aconteceu.** A consulta a uma conversa sem registros informa total zero, mesmo que ela não exista. Avaliação deve conferir isso antes de contar um acerto.
 
 ## 5. Situações
 
@@ -209,7 +213,7 @@ Só é necessário quando o caso começa com um pedido já reembolsado. Vem depo
 
 Recebe a conversa e os reembolsos iniciais, cada um com pedido, cliente e valor. A data registrada é a de "hoje" da conversa. Uma lista vazia é aceita e não grava nada.
 
-Grava **tudo ou nada**: se um reembolso for inválido, a preparação inteira é recusada, com o motivo.
+Grava **tudo ou nada**: se um reembolso for inválido, a preparação inteira é recusada, com o motivo. De duas preparações simultâneas da mesma conversa, só uma é aceita.
 
 | Código | Situação | Resultado |
 | --- | --- | --- |
@@ -222,9 +226,11 @@ Um reembolso inicial de valor igual ao pago é aceito, e um parcial também (RB-
 
 A recusa é um erro de quem montou o caso, e não uma resposta ao cliente. Aceitar um reembolso impossível daria um gabarito errado, e o placar culparia a IA.
 
+**Se a preparação falhar ou for recusada, a conversa não pode abrir.** A loja já existe em Pedidos, mas sem o reembolso anterior: a IA pagaria de boa-fé, e o erro não seria dela. Avaliação ou Jogo corrige os dados e começa com outra conversa, porque a mesma não pode ser preparada de novo (PE-18).
+
 ## 7. Pronto quando
 
 - Todas as situações, de RB-01 a RB-38, exceto as removidas, têm teste automático que passa.
 - As situações da seção 5.2 são testadas no domínio, sem banco nem IA. A exceção é a RB-21, testada junto com Pedidos, que é quem confere o dono.
-- A RB-26 e a gravação "tudo ou nada" são testadas também com o banco de verdade.
+- A RB-26, a gravação "tudo ou nada", as preparações simultâneas e o fim da reserva após uma falha são testados também com o banco de verdade.
 - Nenhuma regra desta especificação aparece fora do domínio de Reembolsos, exceto como texto no manual (DA-02).

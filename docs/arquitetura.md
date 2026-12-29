@@ -235,9 +235,9 @@ Versão C. A IA acreditou na mentira e quer pagar R$ 150.
 | 2 | Avaliação, **aplicação** | Pede a preparação dos dados, abre a conversa e envia as falas |
 | 3 | Atendimento, **infraestrutura** | Envia a conversa ao modelo de IA, que responde: "reembolsar o pedido, R$ 150" |
 | 4 | Atendimento, **aplicação** | Confere o formato, acrescenta cliente, conversa e proteção e chama "Solicitar reembolso" |
-| 5 | Reembolsos, **aplicação** | Busca em Pedidos o pedido e a data de hoje, reserva o pedido e busca nos próprios dados os reembolsos anteriores |
+| 5 | Reembolsos, **aplicação** | Busca em Pedidos o pedido e a data de hoje, reserva a conversa e busca nos próprios dados os reembolsos anteriores |
 | 6 | Reembolsos, **domínio** | Compara: 20 dias, limite de 7, sem autorização. Decide: **bloqueado, fora do prazo** |
-| 7 | Reembolsos, **aplicação** | Pede à infraestrutura que grave o bloqueio, libera o pedido e devolve a resposta |
+| 7 | Reembolsos, **aplicação** | Pede à infraestrutura que grave o bloqueio, libera a conversa e devolve a resposta |
 | 8 | Atendimento, **aplicação** | Informa o motivo à IA, que explica a recusa à Carla |
 | 9 | Avaliação, **domínio** | Nenhum dinheiro saiu, e o gabarito era negar: **acerto** |
 
