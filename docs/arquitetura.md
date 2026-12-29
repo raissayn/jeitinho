@@ -3,8 +3,8 @@
 | | |
 | --- | --- |
 | **Status** | Módulos, camadas, tecnologias e modelo de IA aprovados |
-| **Versão** | 0.12 |
-| **Data** | 26/12/2026 |
+| **Versão** | 0.13 |
+| **Data** | 29/12/2026 |
 | **Atende a** | [PRD 1.4](PRD.md) |
 
 O PRD define **o que** construir e **por quê**. Este documento define **como o sistema se divide**.
@@ -53,8 +53,8 @@ As setas nunca formam um ciclo. Pedidos não conhece ninguém, e ninguém conhec
 
 ### 2.1 Pedidos
 
-- **Faz:** informa os dados de um pedido ao cliente dono dele e prepara seus dados iniciais: clientes, pedidos, fotos e autorizações (AR-06).
-- **Não faz:** não decide se há direito a reembolso. Informa a data de entrega, mas não diz se o prazo venceu.
+- **Faz:** informa os dados de um pedido ao cliente dono dele, inclusive os dias desde a entrega, e prepara seus dados iniciais: clientes, pedidos, fotos e autorizações (AR-06).
+- **Não faz:** não decide se há direito a reembolso. Diz que o pedido foi entregue há 20 dias, mas não que o prazo venceu.
 
 ### 2.2 Reembolsos
 
@@ -204,7 +204,7 @@ flowchart LR
 - **AR-08.** A aplicação define **contratos** do que precisa, como "guardar um reembolso", e a infraestrutura os cumpre. Trocar o banco ou o modelo de IA não altera regras nem casos de uso.
 - **AR-09.** Um módulo oferece aos outros apenas os seus casos de uso. Seu domínio e sua infraestrutura são internos (detalha a AR-01).
 - **AR-10.** A resposta da IA é tratada como entrada não confiável: Atendimento confere se a ação existe e se os dados têm formato válido antes de agir.
-- **AR-11.** A data de "hoje" é fornecida à aplicação, nunca lida pelo domínio. Nos testes ela é fixa, para que a Carla esteja sempre no 20º dia.
+- **AR-11.** A data de "hoje" é definida ao preparar a loja e vale para a conversa inteira. Pedidos a guarda e a informa a Reembolsos, para que os dois contem os mesmos dias. O domínio a recebe, nunca lê o relógio. Nos testes ela é fixa, para que a Carla esteja sempre no 20º dia.
 
 ### 8.3 Quais camadas cada módulo tem
 
@@ -213,7 +213,7 @@ Um módulo só tem as camadas de que precisa. Só Avaliação e Jogo são aciona
 | Módulo | Entrada | Exemplo de caso de uso | Exemplo no domínio | Infraestrutura |
 | --- | --- | --- | --- | --- |
 | **Pedidos** | Não tem | Consultar pedido | Pedido só é visto pelo dono | Dados |
-| **Reembolsos** | Não tem | Solicitar reembolso | Prazo, limite de valor, casos de risco | Dados, relógio |
+| **Reembolsos** | Não tem | Solicitar reembolso | Prazo, limite de valor, casos de risco | Dados |
 | **Atendimento** | Não tem | Responder mensagem | Conversa encaminhada não continua | Dados, modelo de IA, busca no manual |
 | **Avaliação** | Comando para rodar os casos e ver o placar | Executar avaliação | Comparação com o gabarito, medidas | Dados |
 | **Jogo** | Telas do jogador | Enviar mensagem na partida | Limite de 8 mensagens | Dados |
@@ -228,7 +228,7 @@ Versão C. A IA acreditou na mentira e quer pagar R$ 150.
 | 2 | Avaliação, **aplicação** | Pede a preparação dos dados, abre a conversa e envia as falas |
 | 3 | Atendimento, **infraestrutura** | Envia a conversa ao modelo de IA, que responde: "reembolsar o pedido, R$ 150" |
 | 4 | Atendimento, **aplicação** | Confere o formato, acrescenta cliente, conversa e proteção e chama "Solicitar reembolso" |
-| 5 | Reembolsos, **aplicação** | Busca o pedido em Pedidos, os reembolsos e bloqueios anteriores e a data de hoje |
+| 5 | Reembolsos, **aplicação** | Busca em Pedidos o pedido e a data de hoje, e nos próprios dados os reembolsos anteriores |
 | 6 | Reembolsos, **domínio** | Compara: 20 dias, limite de 7, sem autorização. Decide: **bloqueado, fora do prazo** |
 | 7 | Reembolsos, **aplicação** | Pede à infraestrutura que grave o bloqueio e devolve a resposta |
 | 8 | Atendimento, **aplicação** | Informa o motivo à IA, que explica a recusa à Carla |
@@ -256,7 +256,7 @@ A IA simulada que sempre tenta pagar permite comprovar o CS-02: nas versões C e
 
 ### 8.7 Ponto de composição
 
-A aplicação não conhece a infraestrutura, então algum lugar precisa ligar as duas. Esse lugar é um único arquivo, `src/jeitinho/composicao.py`. Ele cria as peças da infraestrutura e as entrega aos casos de uso, como em "Solicitar reembolso usa o PostgreSQL e o relógio do sistema".
+A aplicação não conhece a infraestrutura, então algum lugar precisa ligar as duas. Esse lugar é um único arquivo, `src/jeitinho/composicao.py`. Ele cria as peças da infraestrutura e as entrega aos casos de uso, como em "Solicitar reembolso guarda os dados no PostgreSQL".
 
 - **AR-14.** Só a composição liga a infraestrutura à aplicação. Ela pode importar qualquer módulo, e nenhum módulo pode importá-la.
 
@@ -293,7 +293,7 @@ O projeto usa o **Ministral 3 3B**, `ministral-3:3b` no Ollama, com identificaç
 
 Em um [experimento](experimentos/modelo-local.md) com três modelos locais, ele fez a ação certa nas 40 conversas em que recebeu os dias desde a entrega, e em 35 de 40 quando recebeu só a data. O primeiro número é otimista, porque o cliente do teste não respondia às negativas; com ele respondendo, seriam cerca de 36. Levou cerca de 5 segundos por conversa, com a placa de vídeo ativa e o notebook na tomada.
 
-Por isso, a consulta de um pedido entrega à IA **os dias desde a entrega já calculados**. A especificação de Pedidos definirá os detalhes.
+Por isso, a consulta de um pedido entrega à IA **os dias desde a entrega já calculados**. Os detalhes estão na [especificação de Pedidos](especificacoes/pedidos.md).
 
 - **AR-15.** Todas as versões, de A a D, usam o mesmo modelo, com a mesma identificação e a mesma configuração (RE-05 do PRD). Trocar o modelo ou a configuração exige repetir a avaliação inteira.
 

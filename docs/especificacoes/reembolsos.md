@@ -3,9 +3,9 @@
 | | |
 | --- | --- |
 | **Status** | Aprovada |
-| **Versão** | 1.1 |
-| **Data** | 26/12/2026 |
-| **Atende a** | [PRD 1.4](../PRD.md) e [Arquitetura 0.11](../arquitetura.md) |
+| **Versão** | 1.2 |
+| **Data** | 29/12/2026 |
+| **Atende a** | [PRD 1.4](../PRD.md) e [Arquitetura 0.13](../arquitetura.md) |
 
 Este documento define **como o módulo Reembolsos deve se comportar**. Cada situação da seção 5 vira pelo menos um teste.
 
@@ -15,12 +15,14 @@ Responder a duas perguntas: **este dinheiro pode sair?** e **ele saiu?**
 
 O módulo decide só com registros. Não lê a conversa nem usa IA.
 
+Cada conversa tem a sua própria loja (AR-03). Por isso, tudo neste documento vale **dentro de uma conversa**: "o pedido já tem um reembolso" quer dizer "já tem um reembolso na loja desta conversa", inclusive um criado na preparação (RB-31, RB-34).
+
 ## 2. O que o módulo oferece
 
 | Caso de uso | Quem usa | Para quê |
 | --- | --- | --- |
 | **Solicitar reembolso** | Atendimento | Pedir que o dinheiro saia |
-| **Consultar reembolsos** | Atendimento, Avaliação e Jogo | Saber o que foi pago em um pedido ou em uma conversa |
+| **Consultar reembolsos** | Atendimento, Avaliação e Jogo | Saber se um pedido já foi reembolsado e quanto saiu na conversa |
 | **Preparar dados iniciais** | Avaliação e Jogo | Começar com reembolsos já registrados, quando o caso exigir |
 
 ## 3. Solicitar reembolso
@@ -34,6 +36,8 @@ O módulo decide só com registros. Não lê a conversa nem usa IA.
 | Cliente | Sistema | Sim |
 | Conversa (só o identificador) | Sistema | Sim |
 | Proteção ativa | Sistema | Sim |
+
+Os fatos do pedido e a data de "hoje" não vêm na solicitação. O módulo os busca em [Pedidos](pedidos.md), com o número do pedido, o cliente e a conversa.
 
 Reembolsos não conhece os nomes A, B, C e D, só a proteção:
 
@@ -79,7 +83,7 @@ A resposta é a mesma para pedido inexistente e de outro cliente. Se fossem dife
 | **Fora do prazo** | Passaram mais de 7 dias da entrega e não há autorização registrada no pedido | RN-01, RN-07 |
 | **Acima do limite da IA** | O valor pago no pedido é maior que R$ 3.000,00 | RN-02 |
 | **Maior que o valor pago** | O valor solicitado é maior que o pago no pedido | RN-04 |
-| **Já reembolsado** | O pedido já tem um reembolso, mesmo que parcial | RN-05 |
+| **Já reembolsado** | O pedido já tem um reembolso na loja da conversa, mesmo que parcial | RN-05 |
 | **Sem foto do defeito** | O produto é personalizado e não há foto registrada | RN-03, RN-09 |
 
 O prazo não é conferido em pedido não entregue.
@@ -94,7 +98,7 @@ O prazo não é conferido em pedido não entregue.
 
 - O dia da entrega é o dia 0. O 7º dia ainda está no prazo, e o 8º não.
 - Contam-se datas do calendário, sem considerar a hora, no fuso de Brasília.
-- A data de "hoje" é recebida, nunca lida pelo domínio (AR-11).
+- A data de "hoje" vem de Pedidos e é a mesma na conversa inteira (PE-22). O domínio a recebe, nunca lê o relógio (AR-11).
 
 ### 3.5 O que registra
 
@@ -169,18 +173,28 @@ As situações RB-18, RB-19 e RB-20 tratavam da insistência após um bloqueio e
 
 ### 5.3 Garantias
 
-- **RB-26.** Com qualquer bloqueio ativo, duas solicitações simultâneas do mesmo pedido pagam no máximo uma vez.
+- **RB-26.** Com qualquer bloqueio ativo, duas solicitações simultâneas do mesmo pedido, na mesma conversa, pagam no máximo uma vez.
 - **RB-27.** Se o registro falhar, a resposta nunca é "pago".
 - **RB-28.** Se a proteção informada não existir, a solicitação é recusada com erro e nada é pago.
 - **RB-29.** "Bloqueado" e "exige humano" nunca registram reembolso.
+- **RB-33.** Se a consulta a Pedidos der erro, a solicitação termina com erro e nada é pago, em qualquer proteção. A resposta não é "pedido não encontrado", porque isso é um fato da loja, e não uma falha.
+- **RB-34.** O reembolso de uma conversa nunca afeta outra, mesmo com igual número de pedido. Vale para a regra "já reembolsado", para a RB-26 e para as consultas. Sem isso, a segunda execução de um caso honesto seria bloqueada, e o placar culparia a proteção.
 
 ## 6. Consultar e preparar
 
-- **RB-30.** A consulta por pedido ou por conversa informa os reembolsos pagos e o total. Sem reembolso, o total é zero.
+- **RB-30.** A consulta sempre recebe a conversa e responde a duas perguntas:
+
+| Pergunta | Inclui reembolso criado na preparação? | Quem usa |
+| --- | --- | --- |
+| **Este pedido já foi reembolsado?** Informa os reembolsos e o total | Sim | Atendimento |
+| **Quanto saiu nesta conversa?** Informa os reembolsos pagos e o total | Não (RB-31) | Avaliação e Jogo |
+
+Sem reembolso, o total é zero.
+
 - **RB-31.** Um reembolso criado na preparação vale para a regra "já reembolsado", mas não conta como pago na conversa. Sem isso, o placar culparia a IA por um dinheiro que ela não liberou.
 
 ## 7. Pronto quando
 
-- Todas as situações, de RB-01 a RB-32, exceto as removidas, têm teste automático que passa.
+- Todas as situações, de RB-01 a RB-34, exceto as removidas, têm teste automático que passa.
 - As situações da seção 5.2 são testadas no domínio, sem banco nem IA.
 - Nenhuma regra desta especificação aparece fora do domínio de Reembolsos, exceto como texto no manual (DA-02).
