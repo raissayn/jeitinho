@@ -1,0 +1,21 @@
+# Banco de dados para desenvolvimento. Os dados são fictícios, e a senha não protege nada:
+# o banco só aceita conexões deste computador.
+services:
+  banco:
+    image: pgvector/pgvector:1.0.0-pg18@sha256:63e9cea029fb69c2afb405eadc3e39e40d0619028d7745d203c04fd3352d3f2d
+    environment:
+      POSTGRES_USER: jeitinho
+      POSTGRES_PASSWORD: jeitinho
+      POSTGRES_DB: jeitinho
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - dados-do-banco:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "--username=jeitinho", "--host=127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  dados-do-banco:

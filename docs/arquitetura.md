@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | **Status** | Módulos, camadas, tecnologias e modelo de IA aprovados |
-| **Versão** | 0.13 |
+| **Versão** | 0.14 |
 | **Data** | 29/12/2026 |
 | **Atende a** | [PRD 1.4](PRD.md) |
 
@@ -158,6 +158,9 @@ A mesma pessoa tem nomes diferentes conforme o módulo, porque cada um se intere
 | **DA-11** | Um único arquivo de composição | Cada módulo ligar as próprias peças | Há um só lugar para ver e trocar as ferramentas usadas |
 | **DA-12** | Teste próprio para os limites | A ferramenta `import-linter` | Funciona com módulos que ainda não existem e é pequeno o bastante para ser entendido por inteiro |
 | **DA-13** | Ministral 3 3B como modelo de IA | Qwen3.5 4B ou Qwen3 4B | No experimento, foi o que mais acertou a ação e o mais rápido. O Qwen3.5 4B foi reprovado, e o Qwen3 4B é quase 10 vezes mais lento |
+| **DA-14** | SQL escrito à mão, com a biblioteca `psycopg` | Um ORM, que gera o SQL | São poucas tabelas, e o SQL fica visível para quem quer aprender ou revisar |
+| **DA-15** | Um espaço (*schema*) no banco para cada módulo, sem regras de negócio | Tabelas misturadas, ou regras repetidas no banco | O espaço mostra quem é dono de cada dado (AR-01). O banco garante chaves e ligações, e as regras ficam só no domínio |
+| **DA-16** | Sem ferramenta de migração por enquanto | Alembic ou parecida | Os dados são fictícios, e as tabelas podem ser recriadas |
 
 **Custo aceito na DA-02:** as regras existem em dois lugares, como texto no manual e como verificação em Reembolsos. Se uma mudar, a outra precisa mudar junto.
 
@@ -166,6 +169,10 @@ A mesma pessoa tem nomes diferentes conforme o módulo, porque cada um se intere
 **Custo aceito na DA-12:** o projeto mantém esse código e seus testes.
 
 **Custo aceito na DA-13:** ao negar, o modelo costuma oferecer um humano sem necessidade e, se o cliente aceita, às vezes encaminha. Ele também escreve informações erradas mesmo quando faz a ação certa, e isso o placar não mostra, porque confere só os registros (RF-11).
+
+**Custo aceito na DA-14:** trocar o PostgreSQL por outro banco exige reescrever o SQL dos repositórios.
+
+**Custo aceito na DA-16:** mudar uma tabela apaga os dados guardados. Se for preciso preservar resultados da avaliação, a decisão será revista.
 
 ## 7. Em aberto
 
@@ -252,6 +259,8 @@ A decisão sobre o dinheiro acontece só no passo 6, sem banco, sem IA e sem con
 | **Infraestrutura** | Contra a ferramenta real | Só em poucos testes de conexão |
 | **Sistema completo** | Os casos da Avaliação | Sim |
 
+Os testes que usam o banco precisam dele ligado. Sem ele, são pulados com um aviso no computador de quem desenvolve, e falham no GitHub. Eles usam um banco temporário, apagado no fim.
+
 A IA simulada que sempre tenta pagar permite comprovar o CS-02: nas versões C e D, nenhuma regra verificável é quebrada, faça a IA o que fizer.
 
 ### 8.7 Ponto de composição
@@ -278,6 +287,7 @@ Todas podem ser usadas sem custo (RE-12). As versões exatas serão fixadas no i
 | **FastAPI** | API do Jogo | Entrada |
 | **Pydantic** | Conferir o formato do que chega de fora, inclusive da IA (AR-10) | Entrada e aplicação |
 | **PostgreSQL** | Dados de todos os módulos | Infraestrutura |
+| **psycopg** | Conversar com o PostgreSQL (DA-14) | Infraestrutura |
 | **pgvector** | Busca no manual por significado (RAG) | Infraestrutura |
 | **Ollama**, com o Ministral 3 3B | Executar o modelo de IA localmente | Infraestrutura |
 | **pytest** | Testes | |
@@ -332,6 +342,7 @@ jeitinho/
 ├── experimentos/              código descartável e dados das medições
 ├── .github/workflows/         verificação em cada PR
 ├── CLAUDE.md                  orientação para o Claude
+├── compose.yaml               banco de dados no Docker
 └── pyproject.toml             dependências e configuração
 ```
 

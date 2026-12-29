@@ -13,6 +13,24 @@ jobs:
     name: Testes e limites da arquitetura
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      banco:
+        # A mesma imagem do compose.yaml.
+        image: pgvector/pgvector:1.0.0-pg18@sha256:63e9cea029fb69c2afb405eadc3e39e40d0619028d7745d203c04fd3352d3f2d
+        env:
+          POSTGRES_USER: jeitinho
+          POSTGRES_PASSWORD: jeitinho
+          POSTGRES_DB: jeitinho
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready --username=jeitinho --host=127.0.0.1"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    env:
+      # Aqui os testes do banco falham, em vez de serem pulados.
+      JEITINHO_BANCO_OBRIGATORIO: sim
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

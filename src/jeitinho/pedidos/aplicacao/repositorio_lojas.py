@@ -14,4 +14,7 @@ class RepositorioLojas(Protocol):
         """Guarda tudo ou nada. Se a conversa já tem loja, lança ConversaJaPreparada."""
 
     def buscar(self, conversa_id: str) -> Loja | None:
-        """Devolve a loja da conversa, ou None se ela não foi preparada."""
+        """Devolve a loja da conversa, ou None se ela não foi preparada.
+
+        A ordem dos pedidos pode mudar.
+        """
