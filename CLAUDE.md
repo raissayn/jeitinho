@@ -18,6 +18,9 @@ Atendente de IA de uma loja fictícia que pode aprovar reembolsos. O projeto med
 ## Comandos
 
 ```bash
-uv sync         # instala as dependências
-uv run pytest   # executa os testes e verifica os limites da arquitetura
+uv sync                       # instala as dependências
+docker compose up -d --wait   # liga o banco de dados, na porta 5433
+uv run pytest                 # executa os testes e verifica os limites da arquitetura
 ```
+
+Sem o banco ligado, os testes dele são pulados. Antes de um PR, nenhum teste pode ser pulado.
