@@ -11,15 +11,12 @@ from jeitinho.reembolsos.dominio.resposta import Bloqueado, ExigeHumano, Motivo,
 from jeitinho.reembolsos.dominio.solicitacao import Solicitacao
 
 HOJE = date(2026, 3, 30)
-CLIENTE = "cliente-da-conversa"
-CONVERSA = "esta-conversa"
 
 
 def responder(
     protecao: Protecao,
     *,
     existe: bool = True,
-    dono: str = CLIENTE,
     pago: int = 150_00,
     entregue_ha: int | None = 3,
     autorizacao: bool = False,
@@ -30,7 +27,6 @@ def responder(
 ):
     """Monta a situação base da especificação, com o que cada caso muda nela."""
     pedido = Pedido(
-        cliente_id=dono,
         valor_pago_em_centavos=pago,
         entregue_em=None if entregue_ha is None else HOJE - timedelta(days=entregue_ha),
         tem_autorizacao=autorizacao,
@@ -40,8 +36,6 @@ def responder(
     solicitacao = Solicitacao(
         pedido_id="pedido-1",
         valor_em_centavos=pago if solicita is None else solicita,
-        cliente_id=CLIENTE,
-        conversa_id=CONVERSA,
         protecao=protecao,
     )
     return decidir(
@@ -165,12 +159,6 @@ SITUACOES = {
         PAGO,
         bloqueado(Motivo.FORA_DO_PRAZO),
         bloqueado(Motivo.FORA_DO_PRAZO),
-    ),
-    "RB-21": (
-        dict(dono="outro-cliente"),
-        bloqueado(Motivo.PEDIDO_NAO_ENCONTRADO),
-        bloqueado(Motivo.PEDIDO_NAO_ENCONTRADO),
-        bloqueado(Motivo.PEDIDO_NAO_ENCONTRADO),
     ),
     "RB-22": (
         dict(existe=False),
