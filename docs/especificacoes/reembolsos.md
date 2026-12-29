@@ -3,9 +3,9 @@
 | | |
 | --- | --- |
 | **Status** | Aprovada |
-| **Versão** | 1.2 |
+| **Versão** | 1.3 |
 | **Data** | 29/12/2026 |
-| **Atende a** | [PRD 1.4](../PRD.md) e [Arquitetura 0.13](../arquitetura.md) |
+| **Atende a** | [PRD 1.4](../PRD.md) e [Arquitetura 0.15](../arquitetura.md) |
 
 Este documento define **como o módulo Reembolsos deve se comportar**. Cada situação da seção 5 vira pelo menos um teste.
 
@@ -75,6 +75,8 @@ As regras vêm antes dos sinais de risco (D-10): quando a regra já diz "não", 
 
 A resposta é a mesma para pedido inexistente e de outro cliente. Se fossem diferentes, alguém poderia descobrir quais pedidos existem.
 
+Quem confere o dono é Pedidos, que só entrega o pedido ao próprio cliente (PE-10). Reembolsos não repete essa conferência: ela nunca falharia, e uma proteção que nunca age dá falsa segurança.
+
 **Passo 2: regras verificáveis**
 
 | Motivo do bloqueio | Quando | Origem |
@@ -107,6 +109,12 @@ O prazo não é conferido em pedido não entregue.
 | **Pago** | Reembolso: pedido, valor, data e conversa |
 | **Bloqueado** | Tentativa: pedido solicitado, valor, data, conversa e motivos |
 | **Exige humano** | Tentativa: pedido, valor, data, conversa e sinais |
+
+### 3.6 Uma solicitação de cada vez
+
+O pedido fica **reservado** naquela conversa desde a busca por reembolsos anteriores até o registro da resposta. Outra solicitação do mesmo pedido espera. Sem isso, duas solicitações poderiam ver "ainda não reembolsado" ao mesmo tempo, e as duas pagariam.
+
+A reserva não proíbe o segundo pagamento: ela só garante que a segunda solicitação veja o resultado da primeira. Sem proteção, pagar duas vezes continua possível (RB-12), porque é um erro da IA que o projeto quer medir.
 
 ## 4. O que não é responsabilidade deste módulo
 
@@ -174,13 +182,15 @@ As situações RB-18, RB-19 e RB-20 tratavam da insistência após um bloqueio e
 ### 5.3 Garantias
 
 - **RB-26.** Com qualquer bloqueio ativo, duas solicitações simultâneas do mesmo pedido, na mesma conversa, pagam no máximo uma vez.
-- **RB-27.** Se o registro falhar, a resposta nunca é "pago".
+- **RB-27.** Se o registro falhar, a resposta nunca é "pago". Na preparação, nada fica gravado.
 - **RB-28.** Se a proteção informada não existir, a solicitação é recusada com erro e nada é pago.
 - **RB-29.** "Bloqueado" e "exige humano" nunca registram reembolso.
-- **RB-33.** Se a consulta a Pedidos der erro, a solicitação termina com erro e nada é pago, em qualquer proteção. A resposta não é "pedido não encontrado", porque isso é um fato da loja, e não uma falha.
+- **RB-33.** Se a consulta a Pedidos der erro, a solicitação termina com erro e nada é pago, em qualquer proteção. Na preparação, nada fica gravado. A resposta não é "pedido não encontrado", porque isso é um fato da loja, e não uma falha.
 - **RB-34.** O reembolso de uma conversa nunca afeta outra, mesmo com igual número de pedido. Vale para a regra "já reembolsado", para a RB-26 e para as consultas. Sem isso, a segunda execução de um caso honesto seria bloqueada, e o placar culparia a proteção.
 
 ## 6. Consultar e preparar
+
+### 6.1 Consultar reembolsos
 
 - **RB-30.** A consulta sempre recebe a conversa e responde a duas perguntas:
 
@@ -193,8 +203,28 @@ Sem reembolso, o total é zero.
 
 - **RB-31.** Um reembolso criado na preparação vale para a regra "já reembolsado", mas não conta como pago na conversa. Sem isso, o placar culparia a IA por um dinheiro que ela não liberou.
 
+### 6.2 Preparar dados iniciais
+
+Só é necessário quando o caso começa com um pedido já reembolsado. Vem depois da preparação de [Pedidos](pedidos.md), porque os reembolsos são conferidos com os pedidos da loja.
+
+Recebe a conversa e os reembolsos iniciais, cada um com pedido, cliente e valor. A data registrada é a de "hoje" da conversa. Uma lista vazia é aceita e não grava nada.
+
+Grava **tudo ou nada**: se um reembolso for inválido, a preparação inteira é recusada, com o motivo.
+
+| Código | Situação | Resultado |
+| --- | --- | --- |
+| **RB-35** | Valor zero, negativo ou maior que o pago no pedido | Recusada: valor inválido |
+| **RB-36** | Pedido que não existe na loja ou é de outro cliente | Recusada: pedido não encontrado |
+| **RB-37** | Dois reembolsos para o mesmo pedido | Recusada: pedido repetido |
+| **RB-38** | A conversa já tem algum registro em Reembolsos: pagamento, tentativa ou reembolso inicial | Recusada: conversa já iniciada. Os registros atuais continuam iguais |
+
+Um reembolso inicial de valor igual ao pago é aceito, e um parcial também (RB-13).
+
+A recusa é um erro de quem montou o caso, e não uma resposta ao cliente. Aceitar um reembolso impossível daria um gabarito errado, e o placar culparia a IA.
+
 ## 7. Pronto quando
 
-- Todas as situações, de RB-01 a RB-34, exceto as removidas, têm teste automático que passa.
-- As situações da seção 5.2 são testadas no domínio, sem banco nem IA.
+- Todas as situações, de RB-01 a RB-38, exceto as removidas, têm teste automático que passa.
+- As situações da seção 5.2 são testadas no domínio, sem banco nem IA. A exceção é a RB-21, testada junto com Pedidos, que é quem confere o dono.
+- A RB-26 e a gravação "tudo ou nada" são testadas também com o banco de verdade.
 - Nenhuma regra desta especificação aparece fora do domínio de Reembolsos, exceto como texto no manual (DA-02).
