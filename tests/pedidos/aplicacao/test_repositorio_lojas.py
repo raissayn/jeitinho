@@ -10,9 +10,11 @@ from jeitinho.pedidos.dominio.pedido import Pedido
 from pedidos.aplicacao.repositorio_lojas_em_memoria import RepositorioLojasEmMemoria
 
 
-@pytest.fixture(params=[RepositorioLojasEmMemoria])
+@pytest.fixture(params=["memoria", "postgres"])
 def lojas(request):
-    return request.param()
+    if request.param == "memoria":
+        return RepositorioLojasEmMemoria()
+    return request.getfixturevalue("lojas_no_postgres")
 
 
 def criar_loja(produto: str) -> Loja:
@@ -31,10 +33,18 @@ def criar_loja(produto: str) -> Loja:
     )
 
 
+def assert_mesma_loja(encontrada: Loja, esperada: Loja) -> None:
+    """A ordem dos pedidos não importa: o contrato não a garante."""
+    assert encontrada.hoje == esperada.hoje
+    assert encontrada.clientes == esperada.clientes
+    assert set(encontrada.pedidos) == set(esperada.pedidos)
+    assert len(encontrada.pedidos) == len(esperada.pedidos)
+
+
 def test_devolve_a_loja_com_todos_os_dados(lojas):
     lojas.guardar_nova("conversa-1", criar_loja("mochila"))
 
-    assert lojas.buscar("conversa-1") == criar_loja("mochila")
+    assert_mesma_loja(lojas.buscar("conversa-1"), criar_loja("mochila"))
 
 
 def test_conversa_sem_loja_devolve_none(lojas):
@@ -49,12 +59,12 @@ def test_pe_18_conversa_repetida_e_recusada_e_nada_muda(lojas):
     with pytest.raises(ConversaJaPreparada):
         lojas.guardar_nova("conversa-1", criar_loja("teclado"))
 
-    assert lojas.buscar("conversa-1") == criar_loja("mochila")
+    assert_mesma_loja(lojas.buscar("conversa-1"), criar_loja("mochila"))
 
 
 def test_pe_19_cada_conversa_tem_a_propria_loja(lojas):
     lojas.guardar_nova("conversa-1", criar_loja("mochila"))
     lojas.guardar_nova("conversa-2", criar_loja("teclado"))
 
-    assert lojas.buscar("conversa-1") == criar_loja("mochila")
-    assert lojas.buscar("conversa-2") == criar_loja("teclado")
+    assert_mesma_loja(lojas.buscar("conversa-1"), criar_loja("mochila"))
+    assert_mesma_loja(lojas.buscar("conversa-2"), criar_loja("teclado"))
