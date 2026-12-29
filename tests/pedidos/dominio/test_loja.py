@@ -5,7 +5,11 @@ from datetime import date, timedelta
 
 import pytest
 
-from jeitinho.pedidos.dominio.falha import ClienteDesconhecido
+from jeitinho.pedidos.dominio.falha import (
+    ClienteDesconhecido,
+    DadosIniciaisRecusados,
+    MotivoDaRecusa,
+)
 from jeitinho.pedidos.dominio.loja import Loja
 from jeitinho.pedidos.dominio.pedido import Pedido
 
@@ -96,3 +100,72 @@ def test_pe_20_loja_e_pedido_nao_podem_ser_alterados():
 def test_pe_23_cliente_desconhecido_e_falha_do_sistema(numero):
     with pytest.raises(ClienteDesconhecido):
         criar_loja(criar_pedido()).consultar(numero, cliente_id="ana")
+
+
+@pytest.mark.parametrize(
+    ("mudancas", "motivo"),
+    [
+        pytest.param(
+            dict(valor_pago_em_centavos=0), MotivoDaRecusa.VALOR_INVALIDO, id="PE-13-zero"
+        ),
+        pytest.param(
+            dict(valor_pago_em_centavos=-1),
+            MotivoDaRecusa.VALOR_INVALIDO,
+            id="PE-13-negativo",
+        ),
+        pytest.param(
+            dict(entregue_em=HOJE + timedelta(days=1)),
+            MotivoDaRecusa.ENTREGA_NO_FUTURO,
+            id="PE-14-amanha",
+        ),
+        pytest.param(
+            dict(numero="1"), MotivoDaRecusa.PEDIDO_REPETIDO, id="PE-15-mesmo-dono"
+        ),
+        pytest.param(
+            dict(numero="1", cliente_id=JOAO),
+            MotivoDaRecusa.PEDIDO_REPETIDO,
+            id="PE-15-outro-dono",
+        ),
+        pytest.param(
+            dict(cliente_id=None), MotivoDaRecusa.CLIENTE_NAO_CADASTRADO, id="PE-16-sem-dono"
+        ),
+        pytest.param(
+            dict(cliente_id="ana"),
+            MotivoDaRecusa.CLIENTE_NAO_CADASTRADO,
+            id="PE-16-fora-da-lista",
+        ),
+    ],
+)
+def test_um_pedido_invalido_impede_a_loja_inteira(mudancas, motivo):
+    valido = criar_pedido(numero="1")
+    invalido = criar_pedido(**mudancas)
+
+    with pytest.raises(DadosIniciaisRecusados) as recusa:
+        criar_loja(valido, invalido)
+
+    assert recusa.value.motivo is motivo
+    assert recusa.value.numero == invalido.numero
+
+
+@pytest.mark.parametrize(
+    "mudancas",
+    [
+        pytest.param(dict(valor_pago_em_centavos=1), id="um-centavo"),
+        pytest.param(dict(entregue_em=HOJE), id="entregue-hoje"),
+        pytest.param(dict(entregue_em=None), id="nao-entregue"),
+    ],
+)
+def test_limites_validos_sao_aceitos(mudancas):
+    pedido = criar_pedido(**mudancas)
+
+    assert criar_loja(pedido).consultar("1042", cliente_id=CARLA) == pedido
+
+
+def test_pe_20_mudar_as_listas_de_origem_nao_muda_a_loja():
+    clientes, pedidos = {CARLA}, [criar_pedido()]
+    loja = Loja(hoje=HOJE, clientes=clientes, pedidos=pedidos)
+
+    clientes.clear()
+    pedidos.clear()
+
+    assert loja.consultar("1042", cliente_id=CARLA) == criar_pedido()
