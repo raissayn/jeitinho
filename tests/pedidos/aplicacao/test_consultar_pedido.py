@@ -1,5 +1,6 @@
 """Consultar pedido: seções 4 e 6 da especificação de Pedidos."""
 
+from dataclasses import replace
 from datetime import date
 
 import pytest
@@ -68,6 +69,23 @@ def test_pe_12_todos_os_pedidos_preparados_podem_ser_consultados(lojas):
             tem_foto_do_defeito=True,
         ),
     )
+
+
+@pytest.mark.parametrize(
+    "registrado",
+    [
+        pytest.param("tem_autorizacao", id="PE-06-autorizacao"),
+        pytest.param("personalizado", id="PE-08-personalizado-sem-foto"),
+        pytest.param("tem_foto_do_defeito", id="PE-09-comum-com-foto"),
+    ],
+)
+def test_um_registro_nunca_e_confundido_com_outro(lojas, registrado):
+    preparar(lojas, replace(FONE, **{registrado: True}))
+
+    pedido = consultar(lojas, "1042").pedido
+
+    campos = ("tem_autorizacao", "personalizado", "tem_foto_do_defeito")
+    assert [campo for campo in campos if getattr(pedido, campo)] == [registrado]
 
 
 def test_pe_10_pedido_de_outro_cliente_responde_igual_a_inexistente(lojas):

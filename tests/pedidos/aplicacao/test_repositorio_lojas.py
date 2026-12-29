@@ -16,10 +16,18 @@ def lojas(request):
 
 
 def criar_loja(produto: str) -> Loja:
-    entregue = Pedido("1042", "carla", produto, 150_00, date(2026, 3, 27))
-    completo = Pedido("1043", "joao", produto, 89_90, None, True, True, True)
+    """Cada pedido difere em um só registro, para revelar campos trocados."""
+    entrega = date(2026, 3, 27)
     return Loja(
-        hoje=date(2026, 3, 30), clientes={"carla", "joao"}, pedidos=[entregue, completo]
+        hoje=date(2026, 3, 30),
+        clientes={"carla", "joao", "ana"},
+        pedidos=[
+            Pedido("1", "carla", produto, 150_00, entrega),
+            Pedido("2", "joao", produto, 89_90, None),
+            Pedido("3", "carla", produto, 1, entrega, personalizado=True),
+            Pedido("4", "carla", produto, 1, entrega, tem_autorizacao=True),
+            Pedido("5", "carla", produto, 1, entrega, tem_foto_do_defeito=True),
+        ],
     )
 
 
