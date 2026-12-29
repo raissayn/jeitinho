@@ -68,3 +68,11 @@ def test_pe_19_cada_conversa_tem_a_propria_loja(lojas):
 
     assert_mesma_loja(lojas.buscar("conversa-1"), criar_loja("mochila"))
     assert_mesma_loja(lojas.buscar("conversa-2"), criar_loja("teclado"))
+
+
+def test_pe_23_clientes_de_uma_conversa_nao_aparecem_em_outra(lojas):
+    sem_pedidos = Loja(hoje=date(2026, 3, 30), clientes={"bia"}, pedidos=[])
+    lojas.guardar_nova("conversa-1", criar_loja("mochila"))
+    lojas.guardar_nova("conversa-2", sem_pedidos)
+
+    assert_mesma_loja(lojas.buscar("conversa-2"), sem_pedidos)
