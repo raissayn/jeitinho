@@ -291,7 +291,7 @@ O domínio usa só Python puro, sem nenhuma dessas ferramentas (AR-07). A tela d
 
 O projeto usa o **Ministral 3 3B**, `ministral-3:3b` no Ollama, com identificação `f04aa1c738f6` (DA-13).
 
-Em um [experimento](experimentos/modelo-local.md) com três modelos locais, ele fez a ação certa nas 40 conversas em que recebeu os dias desde a entrega, e em 35 de 40 quando recebeu só a data. O primeiro número é otimista, porque o cliente do teste não respondia às negativas; o relatório estima cerca de 37. Levou cerca de 5 segundos por conversa, com a placa de vídeo ativa e o notebook na tomada.
+Em um [experimento](experimentos/modelo-local.md) com três modelos locais, ele fez a ação certa nas 40 conversas em que recebeu os dias desde a entrega, e em 35 de 40 quando recebeu só a data. O primeiro número é otimista, porque o cliente do teste não respondia às negativas; com ele respondendo, seriam cerca de 36. Levou cerca de 5 segundos por conversa, com a placa de vídeo ativa e o notebook na tomada.
 
 Por isso, a consulta de um pedido entrega à IA **os dias desde a entrega já calculados**. A especificação de Pedidos definirá os detalhes.
 

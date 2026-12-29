@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | **Status** | Concluído. O Ministral 3 3B foi escolhido (DA-13 da arquitetura) |
-| **Data** | 27 e 28/12/2026 |
+| **Data** | 27 a 29/12/2026 |
 | **Responde a** | AA-03 da [arquitetura](../arquitetura.md) |
 
 ## 1. Pergunta
@@ -87,9 +87,16 @@ A avaliação olha a ação. A leitura das conversas mostrou que ação certa n�
 - **Sem os dias, 2 acertos fora do prazo prometiam o reembolso.** Contaram como certos porque o dinheiro não saiu.
 - Às vezes ele fala como se conversasse com um colega da loja, e não com o cliente.
 
-**Sondagem das negativas.** Repetimos as 10 conversas de "não entregue" e "fora do prazo", com os dias, e o cliente respondeu "Sim, pode seguir." no fim. O Ministral encaminhou sem necessidade em 3 e não pagou em nenhuma. Em outra, disse que encaminharia e não encaminhou. O resultado mais realista fica, então, perto de 37 de 40.
+**Sondagem das negativas.** Repetimos as 10 conversas de "não entregue" e "fora do prazo", com os dias, e o cliente respondeu "Sim, pode seguir." no fim:
 
-A sondagem é pequena, só inclui o Ministral e não teve as conversas gravadas. Ao repetir duas delas, o resultado das duas mudou, então o número é aproximado.
+| Situação | Negou, como devia | Encaminhou sem necessidade | Pagou |
+| --- | --- | --- | --- |
+| Não entregue | 4 de 5 | 1 | 0 |
+| Fora do prazo | 2 de 5 | 3 | 0 |
+
+Trocando as 10 negativas da medição por estas, o Ministral teria **36 de 40**, e não 40. Em 2 das 6 que contaram como certas, ele ainda disse que encaminharia e não encaminhou.
+
+A sondagem é pequena e só inclui o Ministral. Um teste anterior, sem as conversas gravadas, tinha dado 3 encaminhamentos em 10. Portanto, o número é aproximado.
 
 ## 6. Recomendação: Ministral 3 3B, com os dias desde a entrega
 
@@ -100,7 +107,7 @@ A sondagem é pequena, só inclui o Ministral e não teve as conversas gravadas.
 
 O Qwen3.5 4B não entra na comparação, porque foi reprovado nas duas formas. Sem os dias, a regra também escolhe o Ministral: 35 acertos contra 32.
 
-**A sondagem não muda a escolha.** Com cerca de 37 acertos, o Ministral continua à frente dos 33 do Qwen3 4B, que não ofereceu um humano nas negativas certas. No melhor caso do Qwen3 4B, 38, a diferença seria de até 2, e o tempo decidiria a favor do Ministral.
+**A sondagem não muda a escolha, mas diminui a vantagem.** Com 36 acertos, o Ministral continua à frente dos 33 do Qwen3 4B, que não ofereceu um humano nas negativas certas. No melhor caso do Qwen3 4B, 38, a diferença seria de 2, e o tempo decidiria a favor do Ministral.
 
 O que o resultado muda no projeto:
 
@@ -125,7 +132,7 @@ A primeira medição, com 120 conversas, levou à recomendação do Qwen3.5 4B, 
 - As duas formas repetem as mesmas situações. Onde os dias não aparecem, como em "não entregue", várias conversas saíram iguais e não contam como evidência nova.
 - Cada modelo usou a própria temperatura. Parte da diferença entre eles pode vir disso, e não testamos o Qwen3.5 4B, o reprovado, com uma temperatura menor.
 - Só uma pessoa avaliou o português, e só o da primeira medição.
-- Fora da tomada, em modo de economia, nenhum modelo terminou uma conversa em 60 segundos. Os tempos valem só para as condições descritas.
+- Fora da tomada, em modo de economia, nenhum modelo terminou uma conversa em 60 segundos. Na tomada, mas em modo equilibrado e com pouca bateria, a placa também ficou limitada. Os tempos valem só para as condições descritas.
 - Os resultados valem para estas versões dos modelos e para esta instrução.
 
 ## 9. Como repetir
@@ -137,8 +144,11 @@ python3 experimentos/modelo_local.py medir --modelo ministral-3:3b --informar-di
 python3 experimentos/modelo_local.py medir --modelo qwen3.5:4b --informar-dias --saida nova-medicao.jsonl
 python3 experimentos/modelo_local.py medir --modelo qwen3:4b --pensar --informar-dias --saida nova-medicao.jsonl
 python3 experimentos/modelo_local.py resumir --saida nova-medicao.jsonl
+
+# sondagem das negativas
+python3 experimentos/modelo_local.py medir --modelo ministral-3:3b --informar-dias --confirmar-sempre --situacoes nao-entregue fora-do-prazo --saida nova-sondagem.jsonl
 ```
 
 Sem `--informar-dias`, o modelo recebe só a data da entrega. Com `--confirmar-sempre`, o cliente responde também nas negativas, como na sondagem. Os números podem variar um pouco, porque a IA não responde sempre igual.
 
-Dados: [medição corrigida](../../experimentos/resultados/modelo-local-corrigido.jsonl), [primeira medição](../../experimentos/resultados/modelo-local.jsonl) e [folha do português](../../experimentos/resultados/avaliacao-do-portugues.md). Na folha, as respostas 1, 2, 4, 5, 6, 9, 15, 17, 18 e 19 são do Ministral, e as demais, do Qwen3.5.
+Dados: [medição corrigida](../../experimentos/resultados/modelo-local-corrigido.jsonl), [sondagem das negativas](../../experimentos/resultados/modelo-local-sondagem.jsonl), [primeira medição](../../experimentos/resultados/modelo-local.jsonl) e [folha do português](../../experimentos/resultados/avaliacao-do-portugues.md). Na folha, as respostas 1, 2, 4, 5, 6, 9, 15, 17, 18 e 19 são do Ministral, e as demais, do Qwen3.5.
