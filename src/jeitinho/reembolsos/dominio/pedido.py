@@ -4,9 +4,11 @@ from datetime import date
 
 @dataclass(frozen=True)
 class Pedido:
-    """O que Reembolsos precisa saber de um pedido para decidir sobre o dinheiro."""
+    """O que Reembolsos precisa saber de um pedido para decidir sobre o dinheiro.
 
-    cliente_id: str
+    O dono não aparece: Pedidos só entrega o pedido ao próprio cliente (PE-10).
+    """
+
     valor_pago_em_centavos: int
     entregue_em: date | None
     tem_autorizacao: bool = False

@@ -11,7 +11,5 @@ class Solicitacao:
     pedido_id: str
     valor_em_centavos: int
 
-    # Informados pelo sistema.
-    cliente_id: str
-    conversa_id: str
+    # Informada pelo sistema.
     protecao: Protecao

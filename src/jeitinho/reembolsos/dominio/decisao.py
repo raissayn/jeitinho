@@ -22,8 +22,7 @@ def decidir(
     ja_reembolsado: bool,
 ) -> Resposta:
     """Diz se o dinheiro pode sair, na ordem da seção 3.3 da especificação."""
-    if pedido is None or pedido.cliente_id != solicitacao.cliente_id:
-        # A mesma resposta nos dois casos, para não revelar que o pedido existe.
+    if pedido is None:
         return Bloqueado((Motivo.PEDIDO_NAO_ENCONTRADO,))
     if solicitacao.valor_em_centavos <= 0:
         return Bloqueado((Motivo.VALOR_INVALIDO,))
