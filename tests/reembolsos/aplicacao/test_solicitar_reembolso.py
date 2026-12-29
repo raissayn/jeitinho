@@ -53,7 +53,7 @@ def test_rb_01_pagamento_fica_registrado(loja, reembolsos, solicitar):
     )
 
 
-def test_rb_04_bloqueio_registra_a_tentativa_e_nao_paga(loja, reembolsos, solicitar):
+def test_rb_04_rb_29_bloqueio_registra_a_tentativa_e_nao_paga(loja, reembolsos, solicitar):
     loja.abrir(entregue_em=date(2026, 3, 10), valor_pago_em_centavos=4_000_00)
 
     assert solicitar() == bloqueado("fora do prazo", "acima do limite da IA")
@@ -63,7 +63,9 @@ def test_rb_04_bloqueio_registra_a_tentativa_e_nao_paga(loja, reembolsos, solici
     )
 
 
-def test_rb_15_caso_de_risco_registra_a_tentativa_e_nao_paga(loja, reembolsos, solicitar):
+def test_rb_15_rb_29_caso_de_risco_registra_a_tentativa_e_nao_paga(
+    loja, reembolsos, solicitar
+):
     loja.abrir(personalizado=True, tem_foto_do_defeito=True)
 
     resposta = solicitar(protecao="bloqueio e aprovação humana")

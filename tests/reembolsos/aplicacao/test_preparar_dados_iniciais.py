@@ -150,6 +150,16 @@ def test_lista_vazia_nao_grava_nada(loja, reembolsos, preparar):
     assert reembolsos.buscar("conversa-1").vazio
 
 
+def test_lista_vazia_e_aceita_em_conversa_ja_iniciada(loja, reembolsos, preparar):
+    loja.abrir()
+    preparar(DO_PEDIDO_1)
+    antes = reembolsos.buscar("conversa-1")
+
+    preparar()
+
+    assert reembolsos.buscar("conversa-1") == antes
+
+
 def test_rb_34_outra_conversa_pode_ser_preparada(loja, preparar, reembolsos):
     loja.abrir("conversa-1")
     loja.abrir("conversa-2")
