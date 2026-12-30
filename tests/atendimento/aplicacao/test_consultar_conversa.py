@@ -155,6 +155,7 @@ def test_at_37_vez_inacabada_aparece_sem_resposta(consultar):
     assert conversa.vez_inacabada is True
     assert conversa.vezes[0].como_terminou is None
     assert conversa.vezes[0].resposta is None
+    assert conversa.vezes[0].textos_nao_entregues == ("Olá!",)
 
 
 def test_conversa_que_nao_foi_aberta_e_erro(conversas):

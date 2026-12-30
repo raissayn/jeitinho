@@ -97,7 +97,7 @@ def _separar_por_fala(
 def _resumir(acontecimentos: list[Acontecimento]) -> Vez:
     fala = acontecimentos[0].texto
     acoes: list[AcaoFeita] = []
-    nao_entregues: list[str] = []
+    textos: list[str] = []
     chamadas = 0
     ultima: RespostaDaIA | None = None
     como: ComoTerminou | None = None
@@ -107,8 +107,8 @@ def _resumir(acontecimentos: list[Acontecimento]) -> Vez:
             case RespostaDaIA():
                 chamadas += 1
                 ultima = acontecimento
-                if acontecimento.acoes and acontecimento.texto:
-                    nao_entregues.append(acontecimento.texto)
+                if acontecimento.texto:
+                    textos.append(acontecimento.texto)
                 acoes += [AcaoFeita(a.nome, a.dados, None) for a in acontecimento.acoes]
             case ResultadoDaAcao():
                 # As ações são executadas na ordem: este resultado é da primeira sem um.
@@ -117,12 +117,14 @@ def _resumir(acontecimentos: list[Acontecimento]) -> Vez:
             case FimDaVez():
                 como = acontecimento.como
 
+    # Só o último texto de uma vez respondida chegou ao cliente.
     respondida = como is ComoTerminou.RESPONDIDA and ultima is not None
+    resposta = textos.pop() if respondida else TEXTOS_FIXOS.get(como)
     return Vez(
         fala=fala,
         acoes=tuple(acoes),
-        textos_nao_entregues=tuple(nao_entregues),
-        resposta=ultima.texto if respondida else TEXTOS_FIXOS.get(como),
+        textos_nao_entregues=tuple(textos),
+        resposta=resposta,
         resposta_cortada=respondida and ultima.cortada,
         chamadas_a_ia=chamadas,
         como_terminou=como.value if como else None,
