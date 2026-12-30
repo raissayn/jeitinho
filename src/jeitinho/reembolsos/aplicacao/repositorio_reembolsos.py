@@ -4,6 +4,10 @@ from typing import Protocol
 from jeitinho.reembolsos.dominio.registros import Reembolso, Registros, Tentativa
 
 
+class ReservaTerminada(Exception):
+    """Guardar depois da reserva perderia o registro sem ninguém notar."""
+
+
 class ConversaReservada(Protocol):
     """Uma conversa em que ninguém mais pode mexer até a reserva terminar."""
 
@@ -12,7 +16,10 @@ class ConversaReservada(Protocol):
         """O que já estava guardado quando a reserva começou."""
 
     def guardar(self, *novos: Reembolso | Tentativa) -> None:
-        """Só vale quando a reserva termina sem erro."""
+        """Só vale quando a reserva termina sem erro.
+
+        Depois que ela termina, lança ReservaTerminada.
+        """
 
 
 class RepositorioReembolsos(Protocol):

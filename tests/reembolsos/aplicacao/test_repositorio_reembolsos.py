@@ -7,6 +7,7 @@ from time import sleep
 
 import pytest
 
+from jeitinho.reembolsos.aplicacao.repositorio_reembolsos import ReservaTerminada
 from jeitinho.reembolsos.dominio.registros import Reembolso, Registros, Tentativa
 from jeitinho.reembolsos.dominio.resposta import Motivo, Sinal
 from reembolsos.aplicacao.repositorio_reembolsos_em_memoria import (
@@ -78,6 +79,21 @@ def test_erro_na_reserva_descarta_tudo_e_libera_a_conversa(repositorio):
     with ThreadPoolExecutor(1) as executor:
         executor.submit(guardar, repositorio, "conversa-1", PAGO).result(timeout=5)
     assert repositorio.buscar("conversa-1") == Registros(reembolsos=(INICIAL, PAGO))
+
+
+@pytest.mark.parametrize("com_erro", [False, True])
+def test_guardar_depois_da_reserva_e_erro(repositorio, com_erro):
+    try:
+        with repositorio.reservar("conversa-1") as conversa:
+            if com_erro:
+                raise Falha
+    except Falha:
+        pass
+
+    with pytest.raises(ReservaTerminada):
+        conversa.guardar(PAGO)
+
+    assert repositorio.buscar("conversa-1").vazio
 
 
 def test_reservas_da_mesma_conversa_esperam_uma_pela_outra(repositorio):

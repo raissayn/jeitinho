@@ -3,6 +3,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from threading import Lock
 
+from jeitinho.reembolsos.aplicacao.repositorio_reembolsos import ReservaTerminada
 from jeitinho.reembolsos.dominio.registros import Reembolso, Registros, Tentativa
 
 
@@ -10,8 +11,11 @@ class ConversaEmMemoria:
     def __init__(self, registros: Registros) -> None:
         self.registros = registros
         self.novos: list[Reembolso | Tentativa] = []
+        self.terminada = False
 
     def guardar(self, *novos: Reembolso | Tentativa) -> None:
+        if self.terminada:
+            raise ReservaTerminada
         self.novos += novos
 
 
@@ -27,7 +31,10 @@ class RepositorioReembolsosEmMemoria:
         with self._travas[conversa_id]:
             antes = self.buscar(conversa_id)
             conversa = ConversaEmMemoria(antes)
-            yield conversa
+            try:
+                yield conversa
+            finally:
+                conversa.terminada = True
             # Só chega aqui se o bloco terminou sem erro.
             novos = conversa.novos
             self._guardados[conversa_id] = Registros(
