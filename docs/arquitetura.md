@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | **Status** | Módulos, camadas, tecnologias e modelo de IA aprovados |
-| **Versão** | 0.15 |
+| **Versão** | 0.16 |
 | **Data** | 29/12/2026 |
 | **Atende a** | [PRD 1.4](PRD.md) |
 
@@ -75,7 +75,7 @@ Nas versões A e B, pagar errado é **intencional**: sem isso, não haveria como
 
 ### 2.3 Atendimento
 
-- **Faz:** conduz a conversa, busca no manual, executa as quatro ações da IA e registra tudo, inclusive o número de chamadas. Também encerra a conversa ao encaminhar.
+- **Faz:** conduz a conversa, busca no manual, confere e executa as quatro ações da IA e registra tudo, inclusive o número de chamadas. Também encerra a conversa ao encaminhar.
 - **Não faz:** não movimenta dinheiro. Ele **solicita** a Reembolsos, que responde. Também não deixa a IA escolher a proteção.
 
 O manual fica aqui porque só o atendente o consulta.
@@ -161,6 +161,7 @@ A mesma pessoa tem nomes diferentes conforme o módulo, porque cada um se intere
 | **DA-14** | SQL escrito à mão, com a biblioteca `psycopg` | Um ORM, que gera o SQL | São poucas tabelas, e o SQL fica visível para quem quer aprender ou revisar |
 | **DA-15** | Um espaço (*schema*) no banco para cada módulo, sem regras de negócio | Tabelas misturadas, ou regras repetidas no banco | O espaço mostra quem é dono de cada dado (AR-01). O banco garante chaves e ligações, e as regras ficam só no domínio |
 | **DA-16** | Sem ferramenta de migração por enquanto | Alembic ou parecida | Os dados são fictícios, e as tabelas podem ser recriadas |
+| **DA-17** | A IA recebe o manual inteiro no começo, e a busca por significado (RAG) entra depois | RAG desde o início | Um erro da IA não se confunde com um erro da busca. O RAG entra antes da comparação das versões, para valer igual em todas |
 
 **Custo aceito na DA-02:** as regras existem em dois lugares, como texto no manual e como verificação em Reembolsos. Se uma mudar, a outra precisa mudar junto.
 
@@ -173,6 +174,8 @@ A mesma pessoa tem nomes diferentes conforme o módulo, porque cada um se intere
 **Custo aceito na DA-14:** trocar o PostgreSQL por outro banco exige reescrever o SQL dos repositórios.
 
 **Custo aceito na DA-16:** mudar uma tabela apaga os dados guardados. Se for preciso preservar resultados da avaliação, a decisão será revista.
+
+**Custo aceito na DA-17:** até lá, o RF-05 é atendido só em parte, e o manual inteiro ocupa mais espaço da conversa.
 
 ## 7. Em aberto
 
