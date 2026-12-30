@@ -3,9 +3,9 @@
 | | |
 | --- | --- |
 | **Status** | Aprovada |
-| **Versão** | 1.0 |
-| **Data** | 29/12/2026 |
-| **Atende a** | [PRD 1.4](../PRD.md) e [Arquitetura 0.13](../arquitetura.md) |
+| **Versão** | 1.1 |
+| **Data** | 30/12/2026 |
+| **Atende a** | [PRD 1.4](../PRD.md) e [Arquitetura 0.16](../arquitetura.md) |
 
 Este documento define **como o módulo Pedidos deve se comportar**. Cada situação da seção 6 vira pelo menos um teste.
 
@@ -20,6 +20,7 @@ O módulo informa **fatos** e nunca decide. "Entregue há 20 dias" é um fato. "
 | Caso de uso | Quem usa | Para quê |
 | --- | --- | --- |
 | **Consultar pedido** | Atendimento e Reembolsos | Ver os fatos de um pedido do próprio cliente |
+| **Consultar loja** | Atendimento | Confirmar que a loja existe e que o cliente é dela, e saber a data de "hoje" |
 | **Preparar dados iniciais** | Avaliação e Jogo | Montar a loja de cada conversa |
 
 ## 3. O que o módulo guarda
@@ -155,6 +156,7 @@ Para repetir um caso, abre-se outra conversa. Preparar de novo a mesma apagaria 
 - **PE-21.** Consultar em uma conversa não preparada dá erro, e não "pedido não encontrado".
 - **PE-22.** A data de "hoje" é a mesma do início ao fim da conversa, mesmo que ela passe da meia-noite. Pedidos e Reembolsos usam essa mesma data.
 - **PE-23.** Consultar para um cliente que não existe na loja da conversa dá erro, e não "pedido não encontrado". O cliente vem do sistema, então a falha é nossa.
+- **PE-25.** Consultar a loja devolve a data de "hoje". Loja não preparada ou cliente que não é dela dá erro, como na PE-21 e na PE-23. A resposta não traz nenhum pedido.
 
 ## 7. O que não é responsabilidade deste módulo
 
@@ -166,7 +168,7 @@ Para repetir um caso, abre-se outra conversa. Preparar de novo a mesma apagaria 
 
 ## 8. Pronto quando
 
-- Todas as situações, de PE-01 a PE-24, têm teste automático que passa.
+- Todas as situações, de PE-01 a PE-25, têm teste automático que passa.
 - A contagem dos dias e as recusas da seção 5 são testadas no domínio, sem banco. A exceção é "conversa já preparada", que depende do que está gravado.
 - A PE-24 é testada também com o banco de verdade, pois é ele que desfaz uma gravação incompleta.
 - Nenhuma resposta do módulo diz se o cliente tem direito ao reembolso.
