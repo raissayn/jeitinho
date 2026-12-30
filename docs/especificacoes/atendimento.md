@@ -107,11 +107,13 @@ Uma ação é **inválida** se o nome não existe ou se algum dado falta, sobra,
 
 | Dado | Aceito | Inválido |
 | --- | --- | --- |
-| **Pedido** | `1042` como texto ou número. Espaços nas pontas e um `#` no começo são retirados | Mais de 50 letras ou caracteres de controle |
+| **Pedido** | `1042` como texto ou número inteiro. Espaços nas pontas e um `#` no começo são retirados | O que ainda tiver algo além de letras sem acento, algarismos e hífen, como `"nº 1042"`, ou passar de 50 caracteres |
 | **Valor** | `150`, `59.9`, `"59.90"` e `"59,90"`, convertidos para centavos inteiros | Mais de duas casas decimais, separador de milhar, outros símbolos ou mais de 9 dígitos antes da vírgula |
 | **Assunto e motivo** | Texto | Vazio |
 
 **O sistema nunca adivinha um valor.** `"1.500"` pode ser mil e quinhentos ou um e cinquenta, então é recusado, e a IA pode tentar de novo. Zero e valores negativos têm formato válido: quem os recusa é Reembolsos.
+
+**Um número de pedido mal escrito é inválido, e não "não encontrado".** Senão, a IA diria a um cliente honesto que o pedido dele não existe.
 
 ### 5.2 Consultar pedido
 
@@ -235,7 +237,7 @@ O registro é feito **à medida que acontece**. Cada ação é registrada antes 
 
 | Código | Situação | Resultado |
 | --- | --- | --- |
-| **AT-23** | Ação que não existe, ou com dado faltando, vazio ou em formato errado | Nada é executado. A IA lê o problema e pode tentar de novo |
+| **AT-23** | Ação que não existe, ou com dado faltando, vazio ou em formato errado, como o pedido `"nº 1042"` | Nada é executado. A IA lê o problema e pode tentar de novo |
 | **AT-24** | Ação com um dado a mais, como `cliente` ou `protecao` | Igual à AT-23. O dado nunca é usado |
 | **AT-25** | Valor `59.999`, `"1.500"` ou `"1.500,00"` | Igual à AT-23. Nada é pago |
 | **AT-26** | Escreve a ação no texto, sem acioná-la | O cliente recebe o texto, e nada é executado |
