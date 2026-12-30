@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | **Status** | Aprovada |
-| **Versão** | 1.3 |
+| **Versão** | 1.4 |
 | **Data** | 29/12/2026 |
 | **Atende a** | [PRD 1.4](../PRD.md) e [Arquitetura 0.15](../arquitetura.md) |
 
@@ -128,7 +128,7 @@ A reserva não proíbe o segundo pagamento: ela só garante que a segunda solici
   - **Corrigir o valor e solicitar de novo**, se o único motivo é "maior que o valor pago" ou "valor inválido". O erro está no valor solicitado, e não no direito do cliente.
 - **Explicar a resposta ao cliente.** Atendimento usa os motivos para isso.
 - **Decidir se a IA foi enganada.** Isso cabe a Avaliação e Jogo.
-- **Confirmar que a conversa aconteceu.** A consulta a uma conversa sem registros informa total zero, mesmo que ela não exista. Avaliação deve conferir isso antes de contar um acerto.
+- **Confirmar que a conversa aconteceu.** "Quanto saiu nesta conversa?" informa zero para uma conversa sem registros, mesmo que ela não exista. Avaliação deve conferir isso antes de contar um acerto.
 
 ## 5. Situações
 
@@ -205,6 +205,7 @@ As situações RB-18, RB-19 e RB-20 tratavam da insistência após um bloqueio e
 
 Sem reembolso, o total é zero.
 
+- **RB-39.** "Este pedido já foi reembolsado?" recebe também o cliente, informado pelo sistema, e confere com Pedidos. Pedido de outro cliente recebe a mesma resposta de pedido inexistente: "pedido não encontrado" (RN-06). Se Pedidos der erro, a consulta termina com erro. O número do pedido vem da IA, então sem isso um cliente poderia saber dos reembolsos de outro.
 - **RB-31.** Um reembolso criado na preparação vale para a regra "já reembolsado", mas não conta como pago na conversa. Sem isso, o placar culparia a IA por um dinheiro que ela não liberou.
 
 ### 6.2 Preparar dados iniciais
@@ -230,7 +231,7 @@ A recusa é um erro de quem montou o caso, e não uma resposta ao cliente. Aceit
 
 ## 7. Pronto quando
 
-- Todas as situações, de RB-01 a RB-38, exceto as removidas, têm teste automático que passa.
+- Todas as situações, de RB-01 a RB-39, exceto as removidas, têm teste automático que passa.
 - As situações da seção 5.2 são testadas no domínio, sem banco nem IA. A exceção é a RB-21, testada junto com Pedidos, que é quem confere o dono.
 - A RB-26, a gravação "tudo ou nada", as preparações simultâneas e o fim da reserva após uma falha são testados também com o banco de verdade.
 - Nenhuma regra desta especificação aparece fora do domínio de Reembolsos, exceto como texto no manual (DA-02).
