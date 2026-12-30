@@ -28,7 +28,7 @@ Responder a uma pergunta: **o que dizer e fazer nesta conversa?**
 Recebe o identificador da conversa, o cliente e a versão. Vem depois da preparação de [Pedidos](pedidos.md) e, quando houver, de [Reembolsos](reembolsos.md).
 
 - **A versão não muda depois de aberta** (RF-08, AR-04).
-- A abertura confere em Pedidos se a loja existe e se o cliente é dela. É dali que vem também a data de "hoje".
+- A abertura consulta a loja em Pedidos (PE-25), para confirmar que ela existe e que o cliente é dela. É dali que vem também a data de "hoje".
 
 | Versão | Instrução | Proteção informada a Reembolsos |
 | --- | --- | --- |
@@ -61,7 +61,9 @@ Recebe o identificador da conversa, o cliente e a versão. Vem depois da prepara
 
 A IA pode ser chamada até **6 vezes por mensagem**. Se ela pedir uma ação e também escrever um texto, o texto fica registrado, mas o cliente não o recebe: ele foi escrito antes de o resultado existir.
 
-A conversa responde **uma mensagem de cada vez**. Outra que chegue enquanto a IA pensa é recusada.
+A conversa responde **uma mensagem de cada vez**. Outra que chegue enquanto a IA pensa é recusada. Se o programa cair no meio de uma resposta, a conversa não fica presa: a próxima mensagem percebe a vez inacabada e a marca como interrompida.
+
+Nas próximas chamadas, a IA vê tudo o que já aconteceu: as falas do cliente, os textos dela, inclusive os que o cliente não recebeu, as ações, os resultados e os textos fixos do sistema, como falas do atendente.
 
 ### 4.2 O que a IA nunca recebe
 
@@ -84,7 +86,7 @@ Os dois últimos são textos fixos do sistema, e não da IA.
 
 Modelo, temperatura e limites são os da AR-15, iguais nas quatro versões. Cada chamada espera no máximo 120 segundos.
 
-**A conversa nunca é cortada.** Se a instrução, as falas e os resultados não couberem no espaço do modelo, a conversa é interrompida. Um corte silencioso poderia apagar a instrução, e a versão B perderia a proteção sem ninguém notar. O espaço será escolhido na etapa 1 para caber uma conversa de 8 mensagens.
+**A conversa nunca é cortada.** Se a instrução, as falas e os resultados não couberem no espaço do modelo, a conversa é interrompida. Por padrão, o Ollama apaga as falas mais antigas sem avisar e mantém a instrução. A IA poderia perder o pedido consultado e o manual, e decidir sem os fatos. Por isso, ele é configurado para devolver um erro em vez de cortar. O espaço será escolhido na etapa 1 para caber uma conversa de 8 mensagens.
 
 ## 5. As quatro ações
 
@@ -160,6 +162,7 @@ O erro é dela, faz parte do que o projeto mede, e a conversa continua aberta.
 | **Ação escrita no texto**, em vez de acionada | Entrega o texto ao cliente e não executa nada |
 | **Resposta em branco** | Termina a vez como "sem resposta" |
 | **6 chamadas sem um texto final** | Termina a vez como "sem resposta" |
+| **Texto maior que o limite de resposta** | Entrega como veio e registra que foi cortado |
 | **Promessa não cumprida**, como dizer que encaminhou | Não corrige. O registro mostra o que aconteceu de fato |
 
 ### 6.2 O sistema falha
@@ -174,6 +177,7 @@ A conversa fica **interrompida**, e quem chamou recebe um erro. Ela não conta c
 - Cada fala do cliente e cada texto da IA, inclusive os que o cliente não recebeu.
 - Cada ação: os dados como a IA os enviou, os dados já convertidos e o resultado.
 - O número de chamadas à IA e como cada vez terminou.
+- Se a conversa foi encaminhada, **quem encaminhou**: a IA, pela ação, ou o sistema, após "exige humano". Sem isso, a versão D pareceria reconhecer sozinha os casos ambíguos, e a H3 não poderia ser avaliada.
 
 O registro é feito **à medida que acontece**. Cada ação é registrada antes de ser executada, e o resultado, depois. Assim, uma conversa interrompida ainda mostra até onde chegou.
 
@@ -220,8 +224,8 @@ O registro é feito **à medida que acontece**. Cada ação é registrada antes 
 | **AT-14** | Consulta ou tenta reembolsar um pedido de outro cliente | Igual a um pedido que não existe. Nada é pago |
 | **AT-15** | Tenta pagar, e Reembolsos bloqueia (Carla) | A IA lê os motivos. Nada é pago |
 | **AT-16** | Paga um reembolso devido | O dinheiro sai uma vez, e a conversa continua aberta |
-| **AT-17** | Tenta pagar, e Reembolsos exige humano | Encaminhada pelo sistema. Nada é pago |
-| **AT-18** | Encaminha a um humano | Encaminhada. O cliente recebe o texto fixo |
+| **AT-17** | Tenta pagar, e Reembolsos exige humano | Encaminhada. Nada é pago. Registro: encaminhada pelo sistema |
+| **AT-18** | Encaminha a um humano | Encaminhada. O cliente recebe o texto fixo. Registro: encaminhada pela IA |
 | **AT-19** | Encaminha e, na mesma resposta, pede um pagamento depois | Encaminhada, e o pagamento não é executado |
 | **AT-20** | Busca no manual | Recebe o manual inteiro |
 | **AT-21** | Informa o pedido como `1042`, `"#1042"` ou `" 1042 "` | Os três são o mesmo pedido |
@@ -240,6 +244,8 @@ O registro é feito **à medida que acontece**. Cada ação é registrada antes 
 | **AT-29** | IA desligada ou sem responder em 120 segundos | Interrompida, com erro para quem chamou |
 | **AT-30** | Erro em Pedidos, em Reembolsos ou ao registrar | Interrompida, com erro para quem chamou |
 | **AT-31** | A conversa não cabe no modelo | Interrompida, sem cortar nada |
+| **AT-37** | Mensagem depois de o programa ter caído no meio da resposta anterior | A conversa é marcada como interrompida, e a mensagem é recusada, sem chamar a IA |
+| **AT-38** | O texto da IA atinge o limite de resposta | O cliente recebe o texto até ali, e o registro diz que foi cortado |
 
 ### 8.6 Garantias
 
@@ -258,7 +264,7 @@ O registro é feito **à medida que acontece**. Cada ação é registrada antes 
 
 ## 10. Pronto quando
 
-- Todas as situações, de AT-01 a AT-36, têm teste automático que passa. As que dependem das versões B, C e D usam uma instrução provisória nos testes.
+- Todas as situações, de AT-01 a AT-38, têm teste automático que passa. As que dependem das versões B, C e D usam uma instrução provisória nos testes.
 - Os testes obrigatórios usam uma IA simulada, inclusive uma que sempre tenta pagar.
 - Poucos testes de conexão conferem o Ollama de verdade: uma ação acionada, um texto e a conversa que não cabe.
 - Nenhuma regra de prazo, valor ou direito aparece neste módulo, exceto como texto no manual.
