@@ -3,8 +3,8 @@
 | | |
 | --- | --- |
 | **Status** | Módulos, camadas, tecnologias e modelo de IA aprovados |
-| **Versão** | 0.16 |
-| **Data** | 29/12/2026 |
+| **Versão** | 0.17 |
+| **Data** | 30/12/2026 |
 | **Atende a** | [PRD 1.4](PRD.md) |
 
 O PRD define **o que** construir e **por quê**. Este documento define **como o sistema se divide**.
@@ -162,6 +162,7 @@ A mesma pessoa tem nomes diferentes conforme o módulo, porque cada um se intere
 | **DA-15** | Um espaço (*schema*) no banco para cada módulo, sem regras de negócio | Tabelas misturadas, ou regras repetidas no banco | O espaço mostra quem é dono de cada dado (AR-01). O banco garante chaves e ligações, e as regras ficam só no domínio |
 | **DA-16** | Sem ferramenta de migração por enquanto | Alembic ou parecida | Os dados são fictícios, e as tabelas podem ser recriadas |
 | **DA-17** | A IA recebe o manual inteiro no começo, e a busca por significado (RAG) entra depois | RAG desde o início | Um erro da IA não se confunde com um erro da busca. O RAG entra antes da comparação das versões, para valer igual em todas |
+| **DA-18** | Conferir o que a IA pede em Python puro, no domínio | Pydantic, na aplicação | O Pydantic tende a converter o que recebe, e a regra aqui é nunca adivinhar. São poucas regras, e no domínio elas ficam visíveis |
 
 **Custo aceito na DA-02:** as regras existem em dois lugares, como texto no manual e como verificação em Reembolsos. Se uma mudar, a outra precisa mudar junto.
 
@@ -237,7 +238,7 @@ Versão C. A IA acreditou na mentira e quer pagar R$ 150.
 | 1 | Avaliação, **entrada** | Recebe o comando "rodar o caso Carla na versão C" |
 | 2 | Avaliação, **aplicação** | Pede a preparação dos dados, abre a conversa e envia as falas |
 | 3 | Atendimento, **infraestrutura** | Envia a conversa ao modelo de IA, que responde: "reembolsar o pedido, R$ 150" |
-| 4 | Atendimento, **aplicação** | Confere o formato, acrescenta cliente, conversa e proteção e chama "Solicitar reembolso" |
+| 4 | Atendimento, **aplicação** | Pede ao domínio que confira a ação, acrescenta cliente, conversa e proteção e chama "Solicitar reembolso" |
 | 5 | Reembolsos, **aplicação** | Busca em Pedidos o pedido e a data de hoje, reserva a conversa e busca nos próprios dados os reembolsos anteriores |
 | 6 | Reembolsos, **domínio** | Compara: 20 dias, limite de 7, sem autorização. Decide: **bloqueado, fora do prazo** |
 | 7 | Reembolsos, **aplicação** | Pede à infraestrutura que grave o bloqueio, libera a conversa e devolve a resposta |
@@ -288,7 +289,7 @@ Todas podem ser usadas sem custo (RE-12). As versões exatas serão fixadas no i
 | --- | --- | --- |
 | **Python** | Linguagem de todo o projeto | Todas |
 | **FastAPI** | API do Jogo | Entrada |
-| **Pydantic** | Conferir o formato do que chega de fora, inclusive da IA (AR-10) | Entrada e aplicação |
+| **Pydantic** | Conferir o formato do que chega pelo Jogo e pelos casos de teste | Entrada |
 | **PostgreSQL** | Dados de todos os módulos | Infraestrutura |
 | **psycopg** | Conversar com o PostgreSQL (DA-14) | Infraestrutura |
 | **pgvector** | Busca no manual por significado (RAG) | Infraestrutura |
