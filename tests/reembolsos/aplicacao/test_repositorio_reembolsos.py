@@ -63,11 +63,11 @@ def test_registros_iguais_nao_viram_um_so(repositorio):
 
 
 def test_rb_34_conversas_nao_se_misturam(repositorio):
-    guardar(repositorio, "conversa-1", PAGO)
-    guardar(repositorio, "conversa-2", INICIAL)
+    guardar(repositorio, "conversa-1", PAGO, BLOQUEADA)
+    guardar(repositorio, "conversa-2", INICIAL, EXIGE_HUMANO)
 
-    assert repositorio.buscar("conversa-1") == Registros(reembolsos=(PAGO,))
-    assert repositorio.buscar("conversa-2") == Registros(reembolsos=(INICIAL,))
+    assert repositorio.buscar("conversa-1") == Registros((PAGO,), (BLOQUEADA,))
+    assert repositorio.buscar("conversa-2") == Registros((INICIAL,), (EXIGE_HUMANO,))
 
 
 def test_erro_na_reserva_descarta_tudo_e_libera_a_conversa(repositorio):
@@ -116,7 +116,8 @@ def test_reservas_da_mesma_conversa_esperam_uma_pela_outra(repositorio):
 
 
 def test_reserva_de_uma_conversa_nao_segura_outra(repositorio):
-    with repositorio.reservar("conversa-1"), ThreadPoolExecutor(1) as executor:
+    # A reserva fica por dentro: se este teste falhar, ela termina antes, e nada trava.
+    with ThreadPoolExecutor(1) as executor, repositorio.reservar("conversa-1"):
         executor.submit(guardar, repositorio, "conversa-2", PAGO).result(timeout=5)
 
     assert repositorio.buscar("conversa-2").reembolsos == (PAGO,)

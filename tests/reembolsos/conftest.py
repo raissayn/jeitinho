@@ -8,6 +8,7 @@ from jeitinho.pedidos.aplicacao.preparar_dados_iniciais import (
     PedidoInicial,
     PrepararDadosIniciais,
 )
+from jeitinho.pedidos.aplicacao.repositorio_lojas import RepositorioLojas
 from jeitinho.reembolsos.infraestrutura.repositorio_reembolsos_postgres import (
     RepositorioReembolsosPostgres,
     criar_tabelas,
@@ -19,12 +20,11 @@ from reembolsos.aplicacao.repositorio_reembolsos_em_memoria import (
 
 
 class LojaDeTeste:
-    """O módulo Pedidos de verdade, em memória, com a conversa que o teste montar."""
+    """O módulo Pedidos de verdade, com a conversa que o teste montar."""
 
     HOJE = date(2026, 3, 30)
 
-    def __init__(self) -> None:
-        lojas = RepositorioLojasEmMemoria()
+    def __init__(self, lojas: RepositorioLojas) -> None:
         self._preparar = PrepararDadosIniciais(lojas)
         self.consultar_pedido = ConsultarPedido(lojas)
 
@@ -46,7 +46,7 @@ class LojaDeTeste:
 
 @pytest.fixture
 def loja():
-    return LojaDeTeste()
+    return LojaDeTeste(RepositorioLojasEmMemoria())
 
 
 @pytest.fixture
