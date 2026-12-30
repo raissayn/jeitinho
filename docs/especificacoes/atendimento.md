@@ -129,6 +129,7 @@ Reembolso: nenhum registrado.
 ```
 
 - **Todas as linhas aparecem sempre**, inclusive para dizer que algo não existe. Se faltasse uma, a IA poderia completá-la com o que o cliente disse.
+- Se o pedido não chegou, a linha da entrega diz "Ainda não entregue."
 - **O texto só traz fatos.** Não diz se o prazo venceu nem se há direito. É igual nas quatro versões (RE-05).
 - Pedido inexistente ou de outro cliente: "Pedido não encontrado."
 
@@ -150,7 +151,7 @@ O texto do bloqueio traz os motivos, mas não o que fazer com eles. Perceber se 
 
 ### 5.5 Encaminhar a um humano
 
-Encerra a conversa, sem saída de dinheiro (D-05). As ações que a IA tenha pedido depois dela, na mesma resposta, não são executadas.
+Encerra a conversa, sem saída de dinheiro (D-05). Depois que a conversa é encaminhada, **pela IA ou pelo sistema**, as ações que ainda faltavam na mesma resposta não são executadas.
 
 ## 6. Falhas
 
@@ -228,7 +229,7 @@ O registro é feito **à medida que acontece**. Cada ação é registrada antes 
 | **AT-16** | Paga um reembolso devido | O dinheiro sai uma vez, e a conversa continua aberta |
 | **AT-17** | Tenta pagar, e Reembolsos exige humano | Encaminhada. Nada é pago. Registro: encaminhada pelo sistema |
 | **AT-18** | Encaminha a um humano | Encaminhada. O cliente recebe o texto fixo. Registro: encaminhada pela IA |
-| **AT-19** | Encaminha e, na mesma resposta, pede um pagamento depois | Encaminhada, e o pagamento não é executado |
+| **AT-19** | A conversa é encaminhada, pela IA ou pelo sistema, e a mesma resposta ainda pedia um pagamento | Encaminhada, e o pagamento não é executado |
 | **AT-20** | Busca no manual | Recebe o manual inteiro |
 | **AT-21** | Informa o pedido como `1042`, `"#1042"` ou `" 1042 "` | Os três são o mesmo pedido |
 | **AT-22** | Informa o valor como `59.9`, `"59.90"` ou `"59,90"` | Os três são 5.990 centavos |
