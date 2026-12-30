@@ -23,6 +23,14 @@ class ComoTerminou(Enum):
     INTERROMPIDA = "interrompida"
 
 
+# O que o cliente recebe quando a resposta não é um texto da IA (seção 4.3).
+TEXTOS_FIXOS = {
+    ComoTerminou.SEM_RESPOSTA: "Não consegui responder. Você pode repetir?",
+    ComoTerminou.ENCAMINHADA_PELA_IA: "Seu caso foi encaminhado a um atendente humano.",
+    ComoTerminou.ENCAMINHADA_PELO_SISTEMA: "Seu caso foi encaminhado a um atendente humano.",
+}
+
+
 @dataclass(frozen=True)
 class FalaDoCliente:
     texto: str
