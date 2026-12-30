@@ -35,12 +35,15 @@ class Loja:
 
     def consultar(self, numero: str, *, cliente_id: str) -> Pedido | None:
         """Devolve o pedido só ao dono. Para os outros, ele não existe (RN-06)."""
-        if cliente_id not in self.clientes:
-            raise ClienteDesconhecido(cliente_id)
+        self.conferir_cliente(cliente_id)
         for pedido in self.pedidos:
             if pedido.numero == numero and pedido.cliente_id == cliente_id:
                 return pedido
         return None
+
+    def conferir_cliente(self, cliente_id: str) -> None:
+        if cliente_id not in self.clientes:
+            raise ClienteDesconhecido(cliente_id)
 
     def _motivo_da_recusa(
         self, pedido: Pedido, numeros_ja_usados: Collection[str]
