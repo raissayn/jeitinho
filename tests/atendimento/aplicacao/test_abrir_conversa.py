@@ -47,6 +47,13 @@ def test_at_01_abre_com_a_versao_e_a_data_da_loja(abrir, conversas, versao, inst
     )
 
 
+@pytest.mark.parametrize("cliente", ["carla", "joao"])
+def test_at_01_abre_para_o_cliente_informado(abrir, conversas, cliente):
+    abrir(cliente_id=cliente)
+
+    assert conversas.buscar("conversa-1").abertura.cliente_id == cliente
+
+
 @pytest.mark.parametrize(
     ("mudanca", "erro"),
     [

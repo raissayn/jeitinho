@@ -121,13 +121,17 @@ def test_junta_por_mensagem_o_que_aconteceu(consultar):
 )
 def test_textos_fixos_e_acao_que_nao_foi_executada(consultar, como, situacao, resposta):
     conversa = consultar(
-        FalaDoCliente("Oi"), RespostaDaIA("", (CONSULTAR, APROVAR)), ACHOU, FimDaVez(como)
+        FalaDoCliente("Oi"),
+        RespostaDaIA("", (CONSULTAR, APROVAR), cortada=True),
+        ACHOU,
+        FimDaVez(como),
     )
 
     (vez,) = conversa.vezes
     assert conversa.situacao == situacao
     assert vez.como_terminou == como.value
     assert vez.resposta == resposta
+    assert vez.resposta_cortada is False  # O texto fixo nunca é cortado.
     assert vez.textos_nao_entregues == ()
     assert [acao.resultado for acao in vez.acoes] == ["Pedido 1: fone.", None]
 
