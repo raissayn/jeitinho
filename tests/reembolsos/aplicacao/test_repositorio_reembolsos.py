@@ -27,9 +27,11 @@ class Falha(Exception):
     pass
 
 
-@pytest.fixture
-def repositorio():
-    return RepositorioReembolsosEmMemoria()
+@pytest.fixture(params=["memoria", "postgres"])
+def repositorio(request):
+    if request.param == "memoria":
+        return RepositorioReembolsosEmMemoria()
+    return request.getfixturevalue("reembolsos_no_postgres")
 
 
 def guardar(repositorio, conversa_id, *novos):
