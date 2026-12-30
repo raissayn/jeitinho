@@ -1,11 +1,17 @@
 from datetime import date
 
+import psycopg
 import pytest
 
 from jeitinho.pedidos.aplicacao.consultar_pedido import ConsultarPedido
 from jeitinho.pedidos.aplicacao.preparar_dados_iniciais import (
     PedidoInicial,
     PrepararDadosIniciais,
+)
+from jeitinho.pedidos.aplicacao.repositorio_lojas import RepositorioLojas
+from jeitinho.reembolsos.infraestrutura.repositorio_reembolsos_postgres import (
+    RepositorioReembolsosPostgres,
+    criar_tabelas,
 )
 from pedidos.aplicacao.repositorio_lojas_em_memoria import RepositorioLojasEmMemoria
 from reembolsos.aplicacao.repositorio_reembolsos_em_memoria import (
@@ -14,12 +20,11 @@ from reembolsos.aplicacao.repositorio_reembolsos_em_memoria import (
 
 
 class LojaDeTeste:
-    """O módulo Pedidos de verdade, em memória, com a conversa que o teste montar."""
+    """O módulo Pedidos de verdade, com a conversa que o teste montar."""
 
     HOJE = date(2026, 3, 30)
 
-    def __init__(self) -> None:
-        lojas = RepositorioLojasEmMemoria()
+    def __init__(self, lojas: RepositorioLojas) -> None:
         self._preparar = PrepararDadosIniciais(lojas)
         self.consultar_pedido = ConsultarPedido(lojas)
 
@@ -41,9 +46,18 @@ class LojaDeTeste:
 
 @pytest.fixture
 def loja():
-    return LojaDeTeste()
+    return LojaDeTeste(RepositorioLojasEmMemoria())
 
 
 @pytest.fixture
 def reembolsos():
     return RepositorioReembolsosEmMemoria()
+
+
+@pytest.fixture
+def reembolsos_no_postgres(banco_temporario):
+    """Um repositório sem nenhum registro, em um banco de verdade."""
+    criar_tabelas(banco_temporario)
+    with psycopg.connect(banco_temporario) as conexao:
+        conexao.execute("TRUNCATE reembolsos.reembolsos, reembolsos.tentativas")
+    return RepositorioReembolsosPostgres(banco_temporario)

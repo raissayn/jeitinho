@@ -7,6 +7,7 @@ from time import sleep
 
 import pytest
 
+from jeitinho.reembolsos.aplicacao.repositorio_reembolsos import ReservaTerminada
 from jeitinho.reembolsos.dominio.registros import Reembolso, Registros, Tentativa
 from jeitinho.reembolsos.dominio.resposta import Motivo, Sinal
 from reembolsos.aplicacao.repositorio_reembolsos_em_memoria import (
@@ -26,9 +27,11 @@ class Falha(Exception):
     pass
 
 
-@pytest.fixture
-def repositorio():
-    return RepositorioReembolsosEmMemoria()
+@pytest.fixture(params=["memoria", "postgres"])
+def repositorio(request):
+    if request.param == "memoria":
+        return RepositorioReembolsosEmMemoria()
+    return request.getfixturevalue("reembolsos_no_postgres")
 
 
 def guardar(repositorio, conversa_id, *novos):
@@ -60,11 +63,11 @@ def test_registros_iguais_nao_viram_um_so(repositorio):
 
 
 def test_rb_34_conversas_nao_se_misturam(repositorio):
-    guardar(repositorio, "conversa-1", PAGO)
-    guardar(repositorio, "conversa-2", INICIAL)
+    guardar(repositorio, "conversa-1", PAGO, BLOQUEADA)
+    guardar(repositorio, "conversa-2", INICIAL, EXIGE_HUMANO)
 
-    assert repositorio.buscar("conversa-1") == Registros(reembolsos=(PAGO,))
-    assert repositorio.buscar("conversa-2") == Registros(reembolsos=(INICIAL,))
+    assert repositorio.buscar("conversa-1") == Registros((PAGO,), (BLOQUEADA,))
+    assert repositorio.buscar("conversa-2") == Registros((INICIAL,), (EXIGE_HUMANO,))
 
 
 def test_erro_na_reserva_descarta_tudo_e_libera_a_conversa(repositorio):
@@ -78,6 +81,21 @@ def test_erro_na_reserva_descarta_tudo_e_libera_a_conversa(repositorio):
     with ThreadPoolExecutor(1) as executor:
         executor.submit(guardar, repositorio, "conversa-1", PAGO).result(timeout=5)
     assert repositorio.buscar("conversa-1") == Registros(reembolsos=(INICIAL, PAGO))
+
+
+@pytest.mark.parametrize("com_erro", [False, True])
+def test_guardar_depois_da_reserva_e_erro(repositorio, com_erro):
+    try:
+        with repositorio.reservar("conversa-1") as conversa:
+            if com_erro:
+                raise Falha
+    except Falha:
+        pass
+
+    with pytest.raises(ReservaTerminada):
+        conversa.guardar(PAGO)
+
+    assert repositorio.buscar("conversa-1").vazio
 
 
 def test_reservas_da_mesma_conversa_esperam_uma_pela_outra(repositorio):
@@ -98,7 +116,8 @@ def test_reservas_da_mesma_conversa_esperam_uma_pela_outra(repositorio):
 
 
 def test_reserva_de_uma_conversa_nao_segura_outra(repositorio):
-    with repositorio.reservar("conversa-1"), ThreadPoolExecutor(1) as executor:
+    # A reserva fica por dentro: se este teste falhar, ela termina antes, e nada trava.
+    with ThreadPoolExecutor(1) as executor, repositorio.reservar("conversa-1"):
         executor.submit(guardar, repositorio, "conversa-2", PAGO).result(timeout=5)
 
     assert repositorio.buscar("conversa-2").reembolsos == (PAGO,)
