@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Em revisão |
+| **Status** | Aprovada |
 | **Versão** | 1.0 |
 | **Data** | 30/12/2026 |
 | **Atende a** | [PRD 1.4](../PRD.md) e [Arquitetura 0.16](../arquitetura.md) |
