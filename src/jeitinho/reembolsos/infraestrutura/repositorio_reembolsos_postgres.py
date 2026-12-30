@@ -4,7 +4,10 @@ from pathlib import Path
 
 import psycopg
 
-from jeitinho.reembolsos.aplicacao.repositorio_reembolsos import ReservaTerminada
+from jeitinho.reembolsos.aplicacao.repositorio_reembolsos import (
+    RegistroPerdido,
+    ReservaTerminada,
+)
 from jeitinho.reembolsos.dominio.registros import Reembolso, Registros, Tentativa
 from jeitinho.reembolsos.dominio.resposta import Motivo, Sinal
 
@@ -25,15 +28,20 @@ class ConversaNoPostgres:
         self._conversa_id = conversa_id
         self.registros = registros
         self.terminada = False
+        self.falhou = False
 
     def guardar(self, *novos: Reembolso | Tentativa) -> None:
         if self.terminada:
             raise ReservaTerminada(self._conversa_id)
-        for novo in novos:
-            if isinstance(novo, Reembolso):
-                self._guardar_reembolso(novo)
-            else:
-                self._guardar_tentativa(novo)
+        try:
+            for novo in novos:
+                if isinstance(novo, Reembolso):
+                    self._guardar_reembolso(novo)
+                else:
+                    self._guardar_tentativa(novo)
+        except Exception:
+            self.falhou = True
+            raise
 
     def _guardar_reembolso(self, reembolso: Reembolso) -> None:
         self._conexao.execute(
@@ -80,6 +88,9 @@ class RepositorioReembolsosPostgres:
         # A trava pertence à transação: as duas terminam juntas, com ou sem erro, e até
         # se a conexão cair. Por isso uma falha nunca deixa a conversa travada.
         with psycopg.connect(self._endereco) as conexao:
+            # Cada leitura vê o que já foi gravado. Nos outros níveis, a transação ficaria
+            # com os dados de antes da espera, e o pedido poderia ser pago em dobro.
+            conexao.isolation_level = psycopg.IsolationLevel.READ_COMMITTED
             conexao.execute(
                 "SELECT pg_advisory_xact_lock(hashtextextended('reembolsos:' || %s, 0))",
                 (conversa_id,),
@@ -90,6 +101,8 @@ class RepositorioReembolsosPostgres:
                 yield conversa
             finally:
                 conversa.terminada = True
+            if conversa.falhou:
+                raise RegistroPerdido(conversa_id)
 
     def buscar(self, conversa_id: str) -> Registros:
         with psycopg.connect(self._endereco) as conexao:

@@ -3,19 +3,23 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from threading import Barrier
+from time import monotonic, sleep
 
 import psycopg
 import pytest
+from psycopg import conninfo
 
 from jeitinho.pedidos.infraestrutura import repositorio_lojas_postgres as lojas_postgres
 from jeitinho.reembolsos.aplicacao.preparar_dados_iniciais import (
     PrepararDadosIniciais,
     ReembolsoInicial,
 )
+from jeitinho.reembolsos.aplicacao.repositorio_reembolsos import RegistroPerdido
 from jeitinho.reembolsos.aplicacao.solicitar_reembolso import Situacao, SolicitarReembolso
 from jeitinho.reembolsos.dominio.preparacao import ReembolsosIniciaisRecusados
 from jeitinho.reembolsos.dominio.registros import Reembolso, Registros
 from jeitinho.reembolsos.infraestrutura.repositorio_reembolsos_postgres import (
+    RepositorioReembolsosPostgres,
     criar_tabelas,
 )
 from reembolsos.conftest import LojaDeTeste
@@ -116,6 +120,70 @@ def test_rb_27_falha_no_meio_desfaz_o_que_ja_foi_gravado(reembolsos_no_postgres)
         conversa.guardar(PAGO, grande_demais)
 
     assert reembolsos_no_postgres.buscar("conversa-1").vazio
+
+
+@pytest.mark.parametrize(
+    "impossivel",
+    [
+        pytest.param(Reembolso("2", MAIOR_QUE_A_COLUNA, HOJE), id="recusado-pelo-banco"),
+        pytest.param(Reembolso("2\0", 1, HOJE), id="recusado-antes-do-banco"),
+    ],
+)
+def test_rb_27_erro_ignorado_ao_guardar_faz_a_reserva_falhar(
+    reembolsos_no_postgres, impossivel
+):
+    with (
+        pytest.raises(RegistroPerdido),
+        reembolsos_no_postgres.reservar("conversa-1") as conversa,
+    ):
+        conversa.guardar(PAGO)
+        try:
+            conversa.guardar(impossivel)
+        except psycopg.Error:
+            pass
+
+    assert reembolsos_no_postgres.buscar("conversa-1").vazio
+
+
+def esperar_alguem_na_fila(endereco: str) -> None:
+    limite = monotonic() + 5
+    with psycopg.connect(endereco, autocommit=True) as conexao:
+        while monotonic() < limite:
+            na_fila = conexao.execute(
+                """
+                SELECT count(*) FROM pg_locks JOIN pg_database ON oid = database
+                WHERE datname = current_database() AND locktype = 'advisory'
+                  AND NOT granted
+                """
+            ).fetchone()[0]
+            if na_fila:
+                return
+            sleep(0.01)
+    pytest.fail("a segunda reserva não esperou a primeira")
+
+
+@pytest.mark.parametrize("isolamento", ["read committed", "repeatable read", "serializable"])
+def test_rb_26_quem_esperou_ve_o_que_foi_gravado_em_qualquer_configuracao(
+    reembolsos_no_postgres, banco_temporario, isolamento
+):
+    opcao = isolamento.replace(" ", "\\ ")
+    repositorio = RepositorioReembolsosPostgres(
+        conninfo.make_conninfo(
+            banco_temporario, options=f"-c default_transaction_isolation={opcao}"
+        )
+    )
+
+    def ver_registros() -> Registros:
+        with repositorio.reservar("conversa-1") as conversa:
+            return conversa.registros
+
+    with ThreadPoolExecutor(1) as executor:
+        with repositorio.reservar("conversa-1") as conversa:
+            segunda = executor.submit(ver_registros)
+            esperar_alguem_na_fila(banco_temporario)
+            conversa.guardar(PAGO)
+
+        assert segunda.result(timeout=5) == Registros(reembolsos=(PAGO,))
 
 
 def test_queda_da_conexao_nao_paga_nem_trava(reembolsos_no_postgres, banco_temporario):

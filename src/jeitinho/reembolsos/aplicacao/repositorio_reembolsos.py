@@ -8,6 +8,10 @@ class ReservaTerminada(Exception):
     """Guardar depois da reserva perderia o registro sem ninguém notar."""
 
 
+class RegistroPerdido(Exception):
+    """Um registro não foi guardado, e quem chamou ignorou o erro."""
+
+
 class ConversaReservada(Protocol):
     """Uma conversa em que ninguém mais pode mexer até a reserva terminar."""
 
@@ -30,6 +34,7 @@ class RepositorioReembolsos(Protocol):
 
         Outra reserva da mesma conversa espera, e a de outra conversa não. Se o bloco
         terminar com erro, nada do que foi guardado nele vale, e a reserva termina.
+        Se "guardar" falhar e o erro for ignorado, a reserva lança RegistroPerdido.
         """
 
     def buscar(self, conversa_id: str) -> Registros:
